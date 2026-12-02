@@ -1,0 +1,47 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":dependencyDashboard"
+  ],
+  "timezone": "Etc/UTC",
+  "pre-commit": {
+    "enabled": true
+  },
+  "docker-compose": {
+    "managerFilePatterns": [
+      "/(^|/)roles/[^/]+/templates/(docker-)?compose\\.ya?ml(\\.j2)?$/"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Versions annotated with '# renovate: datasource=... depName=...' in roles and inventories",
+      "managerFilePatterns": [
+        "/(^|/)roles/[^/]+/(defaults|vars)/.+\\.ya?ml$/",
+        "/(^|/)inventories/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+versioning=(?<versioning>\\S+))?\\s*\\n[^:\\n]+:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Group Python lint/tooling updates",
+      "matchManagers": ["pip_requirements", "pre-commit"],
+      "groupName": "lint tooling"
+    },
+    {
+      "description": "Ansible collections",
+      "matchManagers": ["ansible-galaxy"],
+      "groupName": "ansible collections"
+    },
+    {
+      "description": "Never auto-merge; every bump is reviewed and validated on test first",
+      "matchPackageNames": ["*"],
+      "automerge": false
+    }
+  ]
+}
