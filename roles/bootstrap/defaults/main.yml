@@ -1,0 +1,24 @@
+---
+# User the fresh template accepts SSH logins for. The playbook connects as this user.
+bootstrap_initial_user: root
+
+# Admin account created on the host. Set in inventories/<env>/group_vars.
+bootstrap_admin_user: ""
+bootstrap_admin_shell: /bin/bash
+bootstrap_admin_groups:
+  - sudo
+# Public keys only. The list replaces any other key in authorized_keys.
+bootstrap_admin_ssh_keys: []
+
+# Packages needed before any other role can run.
+bootstrap_packages:
+  - sudo
+  - python3
+
+# sshd hardening (drop-in in /etc/ssh/sshd_config.d/).
+bootstrap_ssh_permit_root_login: "no"
+bootstrap_ssh_password_authentication: false
+
+# Check from the controller that the admin user can log in with its key and
+# run sudo before root and password logins are disabled.
+bootstrap_verify_admin_login: true

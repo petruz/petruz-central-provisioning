@@ -4,16 +4,18 @@
 #   make check  ENV=test [TAGS=common] [LIMIT=db]
 #   make apply  ENV=test [TAGS=common] [LIMIT=db]
 #   make bootstrap ENV=test [LIMIT=test-db]     # first run on a fresh VM, as root
+#   EXTRA='-e foo=bar' passes extra arguments to ansible-playbook
 #   make apply  ENV=prod CONFIRM=yes            # prod: only after `make check ENV=prod` was reviewed
 
 ENV     ?= test
 TAGS    ?=
 LIMIT   ?=
 CONFIRM ?=
+EXTRA   ?=
 
 RUN       := mise exec --
 INVENTORY := inventories/$(ENV)/hosts.yml
-ARGS      := -i $(INVENTORY) $(if $(TAGS),--tags $(TAGS)) $(if $(LIMIT),--limit $(LIMIT))
+ARGS      := -i $(INVENTORY) $(if $(TAGS),--tags $(TAGS)) $(if $(LIMIT),--limit $(LIMIT)) $(EXTRA)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup lint syntax check apply bootstrap guard-env guard-prod
