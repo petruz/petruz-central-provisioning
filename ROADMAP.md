@@ -1,0 +1,95 @@
+# Roadmap
+
+Rule for every phase: build and validate on `test`, then promote to `prod` with a `--check --diff` review.
+A phase is done only when its acceptance criteria pass and the docs are updated.
+
+## Phase 0: Prerequisites (human)
+
+- [ ] Create the public GitHub repository; enable the Renovate app.
+- [ ] Generate the daily and recovery age keys; fill the break-glass kit (`SECRETS.md`).
+- [ ] Create healthchecks.io project and the Telegram integration.
+- [ ] Create the Google Cloud OAuth client (publish the app, see `BACKUP.md`) and the rclone remote.
+- [ ] Create a Debian 13 VM template on the `test` Proxmox (qemu-guest-agent, your SSH public key).
+- [ ] Decide IP plan, hostnames, domain; clone the VMs `test-db`, `test-apps`, `test-edge`.
+
+**Done when**: three reachable Debian 13 VMs on `test`, keys generated, accounts ready.
+
+## Phase 1: Foundation
+
+- [ ] Repo skeleton, `Makefile`, `mise.toml`, `ansible.cfg`, `requirements.yml`.
+- [ ] pre-commit: ansible-lint, yamllint, gitleaks. `.gitignore` for plaintext secrets.
+- [ ] `.sops.yaml`, community.sops vars plugin, first encrypted file; decryption verified.
+- [ ] `renovate.json` (Docker images, GitHub Actions, Ansible collections).
+- [ ] Inventories `test` and `prod` (prod only with placeholders at this stage).
+- [ ] Roles `bootstrap` (users, SSH keys, disable password login, sudo) and `common` (packages, time sync,
+      unattended-upgrades, nftables/ufw base rules, hostname).
+
+**Done when**: `make lint`, `make apply ENV=test` pass twice with zero changes on the second run.
+
+## Phase 2: Database VM (`db`)
+
+- [ ] Role `postgres`: Debian PostgreSQL, `listen_addresses`, `pg_hba.conf` limited to the app hosts,
+      firewall allowing 5432 only from them, basic tuning for the VM size.
+- [ ] Databases and roles driven by a variable list (vaultwarden, mealie, authelia, grafana, homeassistant),
+      passwords from SOPS; read-only role for Grafana on the HA database.
+- [ ] Role `backup` (restic + rclone + systemd timers + healthchecks pings), first applied to `db`.
+- [ ] Runbook: restore a database; **restore tested on `test`**.
+
+**Done when**: a deliberately dropped database is restored from Google Drive and the healthchecks
+dashboard shows green runs; a stopped timer triggers the Telegram alert.
+
+## Phase 3: Applications VM (`apps`)
+
+- [ ] Role `docker` (Docker CE from the official repo, Compose plugin, log rotation).
+- [ ] Roles `vaultwarden`, `mealie`, `grafana` as Compose stacks under `/opt/<service>/`, data in `/srv/<service>/`,
+      all using PostgreSQL on `db`. Pinned image tags.
+- [ ] Backup role extended to `apps`.
+- [ ] Restore test for file data and one app end to end.
+
+**Done when**: apps work on `test` over the LAN, survive `docker compose down/up`, and restore from backup.
+
+## Phase 4: Edge VM (`edge`)
+
+- [ ] Role `caddy`: stock Caddy image, Cloudflare Origin CA certificate (key from SOPS), reverse proxy rules
+      for the services, Cloudflare SSL mode Full (strict).
+- [ ] Role `authelia`: Compose stack, PostgreSQL storage, users file or hashes from SOPS, 2FA, access rules.
+- [ ] Forward-auth wiring between Caddy and Authelia; protect apps that need it.
+- [ ] Backup role extended to `edge`.
+
+**Done when**: a test hostname reaches each service through Caddy with Authelia login.
+
+## Phase 5: Home Assistant integration
+
+- [ ] HAOS VM on `test` (or a copy of the prod one): point the recorder at the PostgreSQL `homeassistant`
+      database; set `purge_keep_days`.
+- [ ] Verify HA behavior when `db` is down; document it in a runbook.
+- [ ] Grafana datasource on the HA database with the read-only role; first dashboards (provisioned from files in git).
+- [ ] Decide whether to unify HA backups into restic or keep the current Google Drive mechanism.
+
+**Done when**: Grafana shows historical HA data and the recorder database is part of the nightly backup.
+
+## Phase 6: Production migration
+
+Per service, one at a time, with a rollback plan:
+
+- [ ] Prepare prod inventory and secrets (separate from test); create the prod VMs.
+- [ ] `db` first, then `apps`, then `edge`.
+- [ ] Migrate data from the current setup: dump the old PostgreSQL, export/copy Vaultwarden, Mealie and Grafana data.
+      **Take a verified backup of the current Vaultwarden before touching anything.**
+- [ ] Switch DNS in Cloudflare service by service; keep the old services running until verified.
+- [ ] Decommission the RKE2 clusters and old Caddy/Authelia server after a stable period.
+
+**Done when**: all services run from this repo on prod, backups are green, and the old stack is switched off.
+
+## Phase 7: Later (optional)
+
+- [ ] Provisioning of VMs with OpenTofu or Ansible (`community.general.proxmox_kvm`).
+- [ ] Second backup copy (local disk or NAS) and Proxmox vzdump for VM-level restore.
+- [ ] Extra monitoring (node metrics, disk space alerts) if actually needed.
+- [ ] CI check on pull requests (lint + `--syntax-check`).
+
+## Open items to resolve during the phases
+
+- Public exposure vs LAN-only (Cloudflare proxy or Tunnel), decided before phase 4.
+- VM sizing per environment, decided in phase 0.
+- Exact HA backup strategy, decided in phase 5.

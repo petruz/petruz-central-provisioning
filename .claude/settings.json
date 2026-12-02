@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.config/sops/**)",
+      "Read(~/Library/Application Support/sops/**)",
+      "Read(**/recovery-key*)",
+      "Read(**/*.agekey)",
+      "Bash(cat ~/.config/sops/*)",
+      "Bash(sops -d *)",
+      "Bash(sops --decrypt *)"
+    ]
+  }
+}

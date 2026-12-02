@@ -1,0 +1,115 @@
+# Architecture
+
+Public monorepo that describes and deploys a homelab with **Ansible only**.
+Everything is reproducible from this repo plus one private age key and the restic backups.
+
+## Goals
+
+1. **Simple**: one tool (Ansible), one OS (Debian 13), one container runtime (Docker Compose).
+2. **Reproducible**: a lost VM is rebuilt with `make apply` + `restic restore` in minutes.
+3. **Public-safe**: every secret is encrypted with SOPS + age; plaintext secrets never reach git.
+4. **Incremental**: everything is validated on the `test` environment before `prod`.
+5. **Low maintenance**: Renovate proposes version bumps; pre-commit keeps the repo clean.
+
+## Non-goals (phase 1)
+
+- Kubernetes / GitOps (dropped: no HA requirement, adds complexity on `local-path` storage).
+- VM provisioning (OpenTofu/Terraform): planned for a later phase. VMs are created by hand on Proxmox.
+- Managing Home Assistant OS internals (treated as an appliance).
+
+## Topology
+
+Two independent Proxmox hosts with local disks: `test` (development) and `prod`.
+Both environments have the same layout; `test` uses smaller VMs.
+
+| VM     | OS        | Role                         | Runtime                  |
+|--------|-----------|------------------------------|--------------------------|
+| `edge` | Debian 13 | Reverse proxy + auth         | Docker Compose: Caddy (Cloudflare Origin CA certificate), Authelia |
+| `db`   | Debian 13 | Central PostgreSQL           | Native Debian package    |
+| `apps` | Debian 13 | Applications                 | Docker Compose: Vaultwarden, Mealie, Grafana |
+| `haos` | HAOS      | Home Assistant               | Appliance (not managed by Ansible, backups exported) |
+
+Traffic flow: Cloudflare -> `edge` (Caddy + Authelia) -> services on `apps` / `haos`.
+Applications connect to PostgreSQL on `db` (one database + one role per app).
+There is no Prometheus: Home Assistant stores its history (recorder) in the central PostgreSQL
+and Grafana reads it directly with a read-only role (decisions 8 and 9).
+
+## Networking
+
+- Static IPs on the LAN.
+- Cloudflare manages DNS and public TLS. Caddy on `edge` serves a **Cloudflare Origin CA certificate**
+  (SOPS-encrypted private key) with Cloudflare SSL mode "Full (strict)". No DNS-01 plugin is needed,
+  so the stock Caddy image is used.
+- Internal IPs and hostnames may appear in clear text in the public repo.
+- SSH key authentication only. The `bootstrap` role installs keys and disables password login.
+
+## Tooling
+
+| Concern        | Choice                                                         |
+|----------------|----------------------------------------------------------------|
+| Orchestration  | Ansible (pinned version), collections pinned in `requirements.yml` |
+| Secrets        | SOPS + age, `community.sops` vars plugin, two recipients (daily key + offline recovery key) |
+| Backups        | restic + rclone -> Google Drive, client-side encrypted         |
+| Monitoring     | healthchecks.io (dead-man switch) -> Telegram                  |
+| Updates        | Renovate (Docker images, Ansible collections, GitHub Actions)  |
+| Quality        | pre-commit: ansible-lint, yamllint, gitleaks                   |
+| Entry point    | `Makefile` (`make apply ENV=test`, `make check ENV=prod`, ...) |
+| Tool versions  | `mise` (or equivalent) pins Ansible, sops, age, restic         |
+
+## Repository layout (target)
+
+```
+.
+├── CLAUDE.md  ARCHITECTURE.md  SECRETS.md  BACKUP.md  ROADMAP.md
+├── Makefile  mise.toml  .sops.yaml  .pre-commit-config.yaml  renovate.json
+├── ansible.cfg  requirements.yml
+├── inventories/
+│   ├── test/{hosts.yml, group_vars/, host_vars/}
+│   └── prod/{hosts.yml, group_vars/, host_vars/}
+├── playbooks/{site.yml, bootstrap.yml, restore.yml}
+├── roles/
+│   ├── bootstrap/  common/  docker/  postgres/
+│   ├── caddy/  authelia/  vaultwarden/  mealie/  grafana/
+│   └── backup/
+└── docs/runbooks/
+```
+
+Secrets live in `*.sops.yml` files next to the variables that use them.
+
+## Environments
+
+`test` is the default for every command. `prod` requires an explicit `ENV=prod`,
+a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
+
+## Backup & restore (summary, details in `BACKUP.md`)
+
+- Included: PostgreSQL dumps (one per database, including the Home Assistant recorder), Vaultwarden
+  data files, Mealie data, Grafana data, Authelia and Caddy configuration/state.
+- Home Assistant's own backups keep going to Google Drive through the existing mechanism at first;
+  unifying them in the restic repository is a later, optional step (see `ROADMAP.md`).
+- Target: restore of any single service in minutes; full rebuild = bootstrap + apply + restore.
+- A restore test is scheduled periodically; backup failures and missed runs raise a Telegram alert.
+
+## Decisions log
+
+| # | Decision | Rationale |
+|---|----------|-----------|
+| 1 | Ansible only, no Flux/Kubernetes | Simplest tool; workload does not need orchestration |
+| 2 | Docker Compose for apps and edge | Per-service restarts, Renovate-friendly, uniform |
+| 3 | PostgreSQL native on a dedicated VM | Critical data, simple tuning and restore |
+| 4 | Debian 13 only | One OS to maintain |
+| 5 | SOPS + age with two recipients | Public repo; no lock-in on Bitwarden |
+| 6 | restic + rclone on Google Drive | Incremental, dedup, encrypted before upload |
+| 7 | healthchecks.io + Telegram | Detects backups that never ran |
+| 8 | No Prometheus | Grafana is only used for Home Assistant statistics; one service less |
+| 9 | HA recorder on central PostgreSQL, Grafana read-only role | Rich SQL history for Grafana; backed up with the other databases |
+| 10 | Cloudflare Origin CA certificate on Caddy | Cloudflare already manages DNS and TLS; no plugin or ACME needed |
+
+## Open questions
+
+- Public exposure: are services reachable from the Internet through Cloudflare proxy, or LAN-only?
+  (Cloudflare Tunnel is an alternative if no inbound port should be opened.)
+- Home Assistant recorder on `db`: HA depends on `db` for history. Verify behavior when `db` is down
+  and set a sensible `purge_keep_days` to keep the database size under control.
+- Exact VM sizing (CPU/RAM/disk) for `test` and `prod`.
+- IP plan and domain names.
