@@ -1,0 +1,40 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Local tooling
+.venv/
+.ansible/
+*.retry
+__pycache__/
+
+# Claude Code local settings (may contain personal paths)
+.claude/settings.local.json
+
+# age / SOPS private keys: never in the repo
+keys.txt
+*.agekey
+recovery-key*
+*.age
+
+# Plaintext secret material
+# Encrypted files are named *.sops.* and ARE tracked.
+.env
+*.env
+.env.*
+*.dec
+*.dec.*
+*.plain
+*.plain.*
+*.decrypted.*
+secrets.yml
+secrets.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+!*.pub
