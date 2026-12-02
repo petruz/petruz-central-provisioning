@@ -54,7 +54,8 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
 | Updates        | Renovate (Docker images, Ansible collections, GitHub Actions)  |
 | Quality        | pre-commit: ansible-lint, yamllint, gitleaks                   |
 | Entry point    | `Makefile` (`make apply ENV=test`, `make check ENV=prod`, ...) |
-| Tool versions  | `mise` (or equivalent) pins Ansible, sops, age, restic         |
+| Tool versions  | `mise` pins python, sops, age, restic, gitleaks; `requirements.txt` pins ansible-core, ansible-lint, yamllint, pre-commit (in a mise-managed `.venv`) |
+| Firewall       | nftables, one `inet homelab` table owned by the `common` role (default-drop inbound) |
 
 ## Repository layout (target)
 
@@ -62,7 +63,7 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
 .
 ├── CLAUDE.md  ARCHITECTURE.md  SECRETS.md  BACKUP.md  ROADMAP.md
 ├── Makefile  mise.toml  .sops.yaml  .pre-commit-config.yaml  renovate.json
-├── ansible.cfg  requirements.yml
+├── ansible.cfg  requirements.yml  requirements.txt  .gitleaks.toml  .yamllint  .ansible-lint
 ├── inventories/
 │   ├── test/{hosts.yml, group_vars/, host_vars/}
 │   └── prod/{hosts.yml, group_vars/, host_vars/}
@@ -104,6 +105,9 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 8 | No Prometheus | Grafana is only used for Home Assistant statistics; one service less |
 | 9 | HA recorder on central PostgreSQL, Grafana read-only role | Rich SQL history for Grafana; backed up with the other databases |
 | 10 | Cloudflare Origin CA certificate on Caddy | Cloudflare already manages DNS and TLS; no plugin or ACME needed |
+| 11 | nftables (not ufw), only the `inet homelab` table is managed | Debian default; replacing one table keeps Docker's rules intact |
+| 12 | Bootstrap as root, then admin user with key-only SSH and NOPASSWD sudo; root SSH login disabled | Template only has root; admin user has no password to type |
+| 13 | unattended-upgrades: security origin only, no automatic reboot | Predictable changes; reboots are done by hand |
 
 ## Open questions
 
@@ -112,4 +116,6 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 - Home Assistant recorder on `db`: HA depends on `db` for history. Verify behavior when `db` is down
   and set a sensible `purge_keep_days` to keep the database size under control.
 - Exact VM sizing (CPU/RAM/disk) for `test` and `prod`.
-- IP plan and domain names.
+- IP plan and domain names. `test` IPs are set (`192.168.13.100-102`); the /24 SSH CIDR is assumed.
+  Admin user, SSH keys, timezone, domain and all of `prod` are still `CHANGE_ME`.
+- SOPS has a single recipient (daily key) until the offline recovery key is added (see `SECRETS.md`).

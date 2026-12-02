@@ -19,6 +19,10 @@ Only values are encrypted; keys, structure and file names stay readable so that 
 
 Public keys (`age1...`) are not secret and are committed in `.sops.yaml`.
 
+> **Current state (phase 1):** `.sops.yaml` lists only the daily key. Until the recovery key is added
+> and every file is re-keyed with `sops updatekeys`, losing the daily key means losing every secret.
+> Keep the passphrase-protected copy of the daily key up to date in the meantime.
+
 ### Generate keys (human only)
 
 ```bash
@@ -132,6 +136,6 @@ Scenario: all VMs and your PC are lost.
    `export SOPS_AGE_KEY_FILE=/path/to/recovery-key.txt` (temporary file, delete it afterwards).
 3. `make setup` to install pinned tools.
 4. Check decryption works without printing anything: `make check ENV=test` should start without secret errors.
-5. Recreate the Proxmox VMs (Debian 13), then run the bootstrap and apply playbooks (`ROADMAP.md` phase 2 onward).
+5. Recreate the Proxmox VMs (Debian 13), then `make bootstrap` and `make apply` (`docs/runbooks/bootstrap-host.md`).
 6. Restore data following `BACKUP.md` ("Full rebuild").
 7. Generate a **new** daily key and re-key the repository (see above); retire the temporary use of the recovery key.

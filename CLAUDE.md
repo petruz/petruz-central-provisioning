@@ -39,15 +39,18 @@ The following rules are non-negotiable and exist to protect production and the s
 ## Commands
 
 ```
-make setup                 # install pinned tools, pre-commit hooks, Ansible collections
-make lint                  # ansible-lint + yamllint + gitleaks
+make setup                 # install pinned tools (mise), Python deps, Ansible collections, pre-commit hooks
+make lint                  # all pre-commit hooks: ansible-lint, yamllint, gitleaks, sops-encrypted check
+make syntax ENV=test       # --syntax-check of all playbooks (no host contact)
+make bootstrap ENV=test LIMIT=test-db  # first run on a fresh VM, as root
 make check ENV=test        # ansible-playbook --check --diff
 make apply ENV=test        # apply for real (ENV defaults to test)
-make apply ENV=prod TAGS=db LIMIT=db   # prod: only after the rules above
-make restore ENV=test SERVICE=vaultwarden
+make apply ENV=prod TAGS=db LIMIT=db CONFIRM=yes   # prod: only after the rules above
 ```
 
-(Targets are created during phase 1 of `ROADMAP.md`; keep this list in sync with the Makefile.)
+`EXTRA="-e var=value"` passes extra arguments to ansible-playbook.
+`make restore ENV=test SERVICE=<name>` arrives with the backup role (phase 2).
+Keep this list in sync with the Makefile.
 
 ## Conventions
 

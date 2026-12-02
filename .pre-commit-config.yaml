@@ -20,6 +20,7 @@ repos:
         entry: '^(sops:|\s*"sops":)'
         args: [--negate]
         files: '\.sops\.(ya?ml|json)$'
+        exclude: '^\.sops\.yaml$'
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
