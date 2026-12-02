@@ -18,8 +18,8 @@ A phase is done only when its acceptance criteria pass and the docs are updated.
 
 - [x] Repo skeleton, `Makefile`, `mise.toml`, `ansible.cfg`, `requirements.yml`.
 - [x] pre-commit: ansible-lint, yamllint, gitleaks. `.gitignore` for plaintext secrets.
-- [ ] `.sops.yaml`, community.sops vars plugin, first encrypted file; decryption verified.
-      (`.sops.yaml` and plugin done; first encrypted file + verification pending; recovery key pending.)
+- [x] `.sops.yaml`, community.sops vars plugin, first encrypted file; decryption verified.
+      (Verified through Ansible on 2026-12-03 with a dummy value. Recovery key still pending.)
 - [x] `renovate.json` (Docker images, GitHub Actions, Ansible collections).
 - [x] Inventories `test` and `prod` (prod only with placeholders at this stage).
 - [ ] Roles `bootstrap` (users, SSH keys, disable password login, sudo) and `common` (packages, time sync,
