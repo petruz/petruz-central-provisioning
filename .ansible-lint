@@ -1,0 +1,7 @@
+---
+profile: production
+exclude_paths:
+  - .venv/
+  - .ansible/
+  - .claude/
+  - .pre-commit-config.yaml

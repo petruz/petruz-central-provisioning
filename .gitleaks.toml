@@ -1,0 +1,10 @@
+# Default gitleaks rules, plus an allowlist for SOPS ciphertext so that
+# encrypted values (ENC[AES256_GCM,...]) are not reported as generic secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "SOPS-encrypted values and metadata"
+regexes = [
+  '''ENC\[AES256_GCM,data:[^\]]*\]''',
+]
