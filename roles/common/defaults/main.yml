@@ -1,0 +1,31 @@
+---
+common_hostname: "{{ inventory_hostname }}"
+common_timezone: Etc/UTC
+
+common_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - htop
+  - jq
+  - less
+  - nftables
+  - qemu-guest-agent
+  - rsync
+  - systemd-timesyncd
+  - unattended-upgrades
+  - apt-listchanges
+  - vim-tiny
+
+# unattended-upgrades: security updates only, no automatic reboot.
+common_unattended_upgrades_origins:
+  - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
+common_unattended_upgrades_auto_reboot: false
+common_unattended_upgrades_auto_reboot_time: "04:00"
+
+# nftables: default-drop inbound. SSH is only accepted from these CIDRs (IPv4 or IPv6).
+common_ssh_allowed_cidrs: []
+common_ssh_port: 22
+# Extra input-chain rules added by later roles/inventories, one nft statement per item,
+# e.g. 'ip saddr 192.168.13.102 tcp dport 5432 accept'.
+common_nftables_extra_input_rules: []

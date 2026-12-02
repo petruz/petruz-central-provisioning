@@ -1,0 +1,33 @@
+---
+- name: Validate common variables
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == 'Debian'
+      - ansible_facts['distribution_major_version'] == '13'
+      - common_ssh_allowed_cidrs | length > 0
+      - common_ssh_allowed_cidrs | select('search', 'CHANGE_ME') | list | length == 0
+    fail_msg: >-
+      Debian 13 is required and common_ssh_allowed_cidrs must be set
+      (an empty list would lock SSH out).
+    quiet: true
+  tags: [common]
+
+- name: Hostname
+  ansible.builtin.import_tasks: hostname.yml
+  tags: [common, common_hostname]
+
+- name: Packages
+  ansible.builtin.import_tasks: packages.yml
+  tags: [common, common_packages]
+
+- name: Time
+  ansible.builtin.import_tasks: time.yml
+  tags: [common, common_time]
+
+- name: Unattended upgrades
+  ansible.builtin.import_tasks: unattended_upgrades.yml
+  tags: [common, common_upgrades]
+
+- name: Firewall
+  ansible.builtin.import_tasks: firewall.yml
+  tags: [common, common_firewall]
