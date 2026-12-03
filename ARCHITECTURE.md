@@ -117,4 +117,4 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
   and set a sensible `purge_keep_days` to keep the database size under control.
 - Exact VM sizing (CPU/RAM/disk) for `test` and `prod`.
 - IP plan and domain names. `test` is set (`192.168.13.100-102`, LAN `192.168.12.0/22`, local domain
-  `petruz-central.it`); the public `homelab_domain` and all of `prod` are still `CHANGE_ME`.
+  and public domain `petruz-central.it`); all of `prod` is still `CHANGE_ME`.

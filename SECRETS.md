@@ -19,10 +19,6 @@ Only values are encrypted; keys, structure and file names stay readable so that 
 
 Public keys (`age1...`) are not secret and are committed in `.sops.yaml`.
 
-> **Current state (phase 1):** `.sops.yaml` lists only the daily key. Until the recovery key is added
-> and every file is re-keyed with `sops updatekeys`, losing the daily key means losing every secret.
-> Keep the passphrase-protected copy of the daily key up to date in the meantime.
-
 ### Generate keys (human only)
 
 ```bash

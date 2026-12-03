@@ -1,10 +1,10 @@
 ---
 # SOPS creation rules. Public age keys only (not secret).
-# TODO(recovery-key): only the daily key is a recipient for now. Add the offline
-# recovery public key as a second recipient, then run `sops updatekeys -y` on
-# every *.sops.* file (see SECRETS.md, "Rotation and key changes").
+# Two recipients: the daily key and the offline recovery key (see SECRETS.md).
+# After changing recipients, run `sops updatekeys -y` on every *.sops.* file.
 creation_rules:
   - path_regex: .*\.sops\.(ya?ml|json)$
     encrypted_regex: ^(data|stringData|password|secret|token|key|private_key|.*_password|.*_secret|.*_token|.*_key)$
     age: >-
-      age134l0cqxdeeegffkzadxalu4dww2y65hqt9ucg3efk40eajuxh5fsppj6jy
+      age134l0cqxdeeegffkzadxalu4dww2y65hqt9ucg3efk40eajuxh5fsppj6jy,
+      age15c29fpsu2gqdm80vdyv20qmuslknyh70r3xazplc5jhph579u4nquz5swg

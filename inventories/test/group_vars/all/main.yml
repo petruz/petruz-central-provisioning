@@ -23,5 +23,5 @@ common_domain: petruz-central.it
 common_ssh_allowed_cidrs:
   - 192.168.12.0/22
 
-# Public domain, used from phase 4 (Caddy). CHANGE_ME.
-homelab_domain: example.com
+# Public domain, used from phase 4 (Caddy).
+homelab_domain: petruz-central.it
