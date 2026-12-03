@@ -32,12 +32,17 @@
       {{ ansible_facts['distribution_version'] }}).
     quiet: true
 
-- name: Install bootstrap packages
+- name: Gather installed packages
+  ansible.builtin.package_facts:
+
+# Only refresh the apt cache (which needs DNS) when something is missing.
+- name: Install missing bootstrap packages
   ansible.builtin.apt:
-    name: "{{ bootstrap_packages }}"
+    name: "{{ bootstrap_packages | difference(ansible_facts['packages'].keys()) }}"
     state: present
     update_cache: true
     cache_valid_time: 3600
+  when: bootstrap_packages | difference(ansible_facts['packages'].keys()) | length > 0
 
 - name: Create admin user
   ansible.builtin.user:
