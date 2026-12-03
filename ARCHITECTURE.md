@@ -106,7 +106,7 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 9 | HA recorder on central PostgreSQL, Grafana read-only role | Rich SQL history for Grafana; backed up with the other databases |
 | 10 | Cloudflare Origin CA certificate on Caddy | Cloudflare already manages DNS and TLS; no plugin or ACME needed |
 | 11 | nftables (not ufw), only the `inet homelab` table is managed | Debian default; replacing one table keeps Docker's rules intact |
-| 12 | Bootstrap as root, then admin user with key-only SSH and NOPASSWD sudo; root SSH login disabled | Template only has root; admin user has no password to type |
+| 12 | Bootstrap as `bootstrap_initial_user` (root or an existing sudo user), then an admin user with key-only SSH and NOPASSWD sudo; root SSH login disabled; local password kept | Works with either template; the password is only the Proxmox console fallback |
 | 13 | unattended-upgrades: security origin only, no automatic reboot | Predictable changes; reboots are done by hand |
 
 ## Open questions
@@ -116,6 +116,5 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 - Home Assistant recorder on `db`: HA depends on `db` for history. Verify behavior when `db` is down
   and set a sensible `purge_keep_days` to keep the database size under control.
 - Exact VM sizing (CPU/RAM/disk) for `test` and `prod`.
-- IP plan and domain names. `test` IPs are set (`192.168.13.100-102`); the /24 SSH CIDR is assumed.
-  Admin user, SSH keys, timezone, domain and all of `prod` are still `CHANGE_ME`.
-- SOPS has a single recipient (daily key) until the offline recovery key is added (see `SECRETS.md`).
+- IP plan and domain names. `test` is set (`192.168.13.100-102`, LAN `192.168.12.0/22`, local domain
+  `petruz-central.it`); the public `homelab_domain` and all of `prod` are still `CHANGE_ME`.

@@ -6,20 +6,22 @@
 ansible_user: "{{ bootstrap_admin_user }}"
 
 # --- bootstrap ---
-# User the fresh Debian 13 template accepts SSH logins for (first run only).
-bootstrap_initial_user: root
-# CHANGE_ME: admin account created on every VM.
-bootstrap_admin_user: CHANGE_ME
-# CHANGE_ME: public keys only (e.g. the content of ~/.ssh/id_ed25519.pub).
+# User the template accepts SSH logins for. On test the template already has the
+# admin user (key login, NOPASSWD sudo) and root SSH login is refused.
+bootstrap_initial_user: test
+# Admin account managed on every VM (key-only SSH, NOPASSWD sudo).
+bootstrap_admin_user: test
+# Public keys only. This list REPLACES the user's authorized_keys.
 bootstrap_admin_ssh_keys:
-  - "CHANGE_ME"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOxqKHSNhri9lkvbvZc8oDmINceby3BNtc9baKNrnSEz admin"
 
 # --- common ---
-# CHANGE_ME: timezone, e.g. Europe/Rome. Etc/UTC until decided.
-common_timezone: Etc/UTC
-# Assumed /24 from the test IPs (192.168.13.100-102). CHANGE_ME if the LAN differs.
+common_timezone: America/Chicago
+# Local domain already used in /etc/hosts on the test VMs.
+common_domain: petruz-central.it
+# LAN allowed to reach SSH.
 common_ssh_allowed_cidrs:
-  - 192.168.13.0/24
+  - 192.168.12.0/22
 
 # Public domain, used from phase 4 (Caddy). CHANGE_ME.
 homelab_domain: example.com

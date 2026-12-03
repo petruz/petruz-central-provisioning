@@ -15,8 +15,10 @@ bootstrap_admin_ssh_keys:
   - "CHANGE_ME"
 
 # --- common ---
-# CHANGE_ME: timezone, e.g. Europe/Rome. Etc/UTC until decided.
+# CHANGE_ME: timezone. Etc/UTC until decided.
 common_timezone: Etc/UTC
+# CHANGE_ME: local domain for /etc/hosts FQDNs ("" = hostname only).
+common_domain: ""
 # CHANGE_ME: LAN CIDR(s) allowed to reach SSH.
 common_ssh_allowed_cidrs:
   - CHANGE_ME
