@@ -1,5 +1,7 @@
 ---
 common_hostname: "{{ inventory_hostname }}"
+# Local DNS domain. When set, /etc/hosts maps 127.0.1.1 to "<host>.<domain> <host>".
+common_domain: ""
 common_timezone: Etc/UTC
 
 common_packages:
