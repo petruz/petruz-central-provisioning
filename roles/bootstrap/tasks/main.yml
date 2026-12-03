@@ -46,7 +46,7 @@
     groups: "{{ bootstrap_admin_groups }}"
     append: true
     create_home: true
-    password_lock: true
+    password_lock: "{{ true if bootstrap_admin_password_lock | bool else omit }}"
 
 - name: Install admin SSH public keys (exclusive)
   ansible.posix.authorized_key:
@@ -58,7 +58,7 @@
 - name: Allow admin user to sudo without password
   ansible.builtin.template:
     src: sudoers-admin.j2
-    dest: "/etc/sudoers.d/90-{{ bootstrap_admin_user }}"
+    dest: "{{ bootstrap_sudoers_file }}"
     owner: root
     group: root
     mode: "0440"

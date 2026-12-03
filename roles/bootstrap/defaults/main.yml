@@ -7,8 +7,15 @@ bootstrap_admin_user: ""
 bootstrap_admin_shell: /bin/bash
 bootstrap_admin_groups:
   - sudo
+# Lock the admin user's local password. Off by default: the password is the
+# fallback for console login (Proxmox) if SSH breaks. SSH password login is
+# disabled by the sshd drop-in either way.
+bootstrap_admin_password_lock: false
 # Public keys only. The list replaces any other key in authorized_keys.
 bootstrap_admin_ssh_keys: []
+# NOPASSWD sudo drop-in. Named after the user so an existing /etc/sudoers.d/<user>
+# from the template is taken over instead of duplicated.
+bootstrap_sudoers_file: "/etc/sudoers.d/{{ bootstrap_admin_user }}"
 
 # Packages needed before any other role can run.
 bootstrap_packages:
