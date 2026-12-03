@@ -2,6 +2,14 @@
 # Variables shared by every host in the prod environment.
 # Secrets go in secrets.sops.yml next to this file, never here.
 
+# Environment name, used in paths such as the restic repository.
+homelab_env: prod
+
+# healthchecks.io ping URLs, per host and job (secret: set in secrets.sops.yml as
+# healthchecks_urls: {<host>: {<job>: <url>}}). Empty = jobs run unmonitored, which is
+# only allowed while healthchecks_required is false.
+healthchecks_required: true
+
 # Connection: after bootstrap, Ansible connects as the admin user and uses sudo.
 ansible_user: "{{ bootstrap_admin_user }}"
 
