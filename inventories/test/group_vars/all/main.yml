@@ -27,7 +27,8 @@ bootstrap_admin_ssh_keys:
   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOxqKHSNhri9lkvbvZc8oDmINceby3BNtc9baKNrnSEz admin"
 
 # --- common ---
-common_timezone: America/Chicago
+# Timers run on this clock: the healthchecks.io cron checks must use the same time zone.
+common_timezone: Europe/Rome
 # Fritz!Box first (LAN names), Google as fallback.
 common_dns_servers:
   - 192.168.15.1

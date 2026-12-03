@@ -1,6 +1,8 @@
 ---
 postgres_version: "17"
 postgres_port: 5432
+# Session default and log time zone; initdb only copies the system zone once.
+postgres_timezone: "{{ common_timezone | default('Etc/UTC') }}"
 postgres_listen_addresses:
   - localhost
   - "{{ ansible_host }}"

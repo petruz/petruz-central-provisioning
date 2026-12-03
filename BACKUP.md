@@ -11,7 +11,8 @@ Backups are encrypted client-side before leaving the LAN; Google Drive only sees
   A copy of `restic_password` is in the offline break-glass kit (`SECRETS.md`).
 - **Scheduling**: systemd timers (not cron), with `Persistent=true` so missed runs are caught up.
 - **Monitoring**: every job pings healthchecks.io (`/start`, success, `/fail`). healthchecks alerts on
-  failure **and on missing pings**, and forwards to Telegram.
+  failure **and on missing pings**, and forwards to Telegram. Each check uses a cron schedule in the
+  **same time zone as the host** (`common_timezone`), otherwise every run looks late.
 - **Retention** (initial): 7 daily, 4 weekly, 6 monthly. `restic forget --prune` runs weekly (Sunday 03:30).
 - **Binaries**: pinned upstream restic and rclone, verified by SHA-256 (`roles/backup/defaults/main.yml`).
   When Renovate bumps a version, update the checksum from the release's `SHA256SUMS`.
