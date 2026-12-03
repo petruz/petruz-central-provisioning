@@ -1,0 +1,28 @@
+---
+- name: Assert a supported architecture
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] == 'x86_64'
+    fail_msg: "Only linux amd64 binaries are pinned (found {{ ansible_facts['architecture'] }})."
+    quiet: true
+
+- name: Validate backup variables
+  ansible.builtin.assert:
+    that:
+      - backup_paths | length > 0
+      - restic_password is defined and restic_password | length >= 16
+      - rclone_gdrive_config is defined and '[gdrive]' in rclone_gdrive_config
+      - >-
+        not (healthchecks_required | default(true) | bool)
+        or (backup_healthcheck_urls.values() | select('equalto', '') | list | length == 0)
+    fail_msg: >-
+      backup_enabled needs backup_paths, restic_password (>= 16 chars), rclone_gdrive_config
+      with a [gdrive] remote, and healthchecks_urls when healthchecks_required is true.
+    quiet: true
+  when: backup_enabled | bool
+  no_log: true
+
+- name: Binaries
+  ansible.builtin.import_tasks: install.yml
+
+- name: Configuration and jobs
+  ansible.builtin.import_tasks: configure.yml

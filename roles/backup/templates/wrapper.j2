@@ -1,0 +1,9 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# restic with this host's repository: `sudo {{ backup_wrapper_name }} snapshots`
+set -euo pipefail
+set -a
+# shellcheck source=/dev/null
+. /etc/restic/env
+set +a
+exec /usr/local/bin/restic "$@"

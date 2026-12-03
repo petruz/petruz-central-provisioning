@@ -22,6 +22,7 @@
         "/(^|/)roles/[^/]+/(defaults|vars)/.+\\.ya?ml$/",
         "/(^|/)inventories/.+\\.ya?ml$/"
       ],
+      "extractVersionTemplate": "^v?(?<version>.+)$",
       "matchStrings": [
         "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+versioning=(?<versioning>\\S+))?\\s*\\n[^:\\n]+:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
       ]

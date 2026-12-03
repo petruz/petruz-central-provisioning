@@ -1,0 +1,63 @@
+---
+- name: Install archive tools
+  ansible.builtin.apt:
+    name: [bzip2, unzip]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create versioned install directories
+  ansible.builtin.file:
+    path: "/usr/local/lib/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "restic/{{ backup_restic_version }}"
+    - "rclone/{{ backup_rclone_version }}"
+
+- name: Download restic
+  ansible.builtin.get_url:
+    url: "{{ backup_restic_base_url }}/v{{ backup_restic_version }}/restic_{{ backup_restic_version }}_linux_amd64.bz2"
+    dest: "/usr/local/lib/restic/{{ backup_restic_version }}/restic.bz2"
+    checksum: "sha256:{{ backup_restic_sha256 }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Unpack restic
+  ansible.builtin.shell:
+    cmd: bunzip2 --keep --stdout restic.bz2 > restic.tmp && chmod 0755 restic.tmp && mv restic.tmp restic
+    chdir: "/usr/local/lib/restic/{{ backup_restic_version }}"
+    creates: "/usr/local/lib/restic/{{ backup_restic_version }}/restic"
+
+- name: Download rclone
+  ansible.builtin.get_url:
+    url: "https://downloads.rclone.org/v{{ backup_rclone_version }}/rclone-v{{ backup_rclone_version }}-linux-amd64.zip"
+    dest: "/usr/local/lib/rclone/{{ backup_rclone_version }}/rclone.zip"
+    checksum: "sha256:{{ backup_rclone_sha256 }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Unpack rclone
+  ansible.builtin.unarchive:
+    src: "/usr/local/lib/rclone/{{ backup_rclone_version }}/rclone.zip"
+    dest: "/usr/local/lib/rclone/{{ backup_rclone_version }}"
+    remote_src: true
+    creates: "/usr/local/lib/rclone/{{ backup_rclone_version }}/rclone-v{{ backup_rclone_version }}-linux-amd64/rclone"
+
+- name: Link the pinned binaries into PATH
+  ansible.builtin.file:
+    src: "{{ item.src }}"
+    dest: "/usr/local/bin/{{ item.name }}"
+    state: link
+    force: true
+  loop:
+    - name: restic
+      src: "/usr/local/lib/restic/{{ backup_restic_version }}/restic"
+    - name: rclone
+      src: "/usr/local/lib/rclone/{{ backup_rclone_version }}/rclone-v{{ backup_rclone_version }}-linux-amd64/rclone"
+  loop_control:
+    label: "{{ item.name }}"

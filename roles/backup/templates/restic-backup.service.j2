@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=restic backup of {{ backup_paths | join(', ') }}
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/restic/healthchecks.env
+ExecStart=/usr/local/bin/hc-run ${HC_BACKUP} /usr/local/sbin/{{ backup_wrapper_name }} backup --one-file-system --tag nightly{% for e in backup_excludes %} --exclude {{ e }}{% endfor %} {{ backup_paths | join(' ') }}
+Nice=10
+IOSchedulingClass=idle
