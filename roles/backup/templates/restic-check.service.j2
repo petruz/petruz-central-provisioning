@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=restic check (read {{ backup_check_subset }} of the data)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/restic/healthchecks.env
+ExecStart=/usr/local/bin/hc-run ${HC_CHECK} /usr/local/sbin/{{ backup_wrapper_name }} check --retry-lock {{ backup_retry_lock }} --read-data-subset={{ backup_check_subset }}
+Nice=10
+IOSchedulingClass=idle

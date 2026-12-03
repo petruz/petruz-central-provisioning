@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+listen_addresses = '{{ postgres_listen_addresses | join(",") }}'
+port = {{ postgres_port }}
+max_connections = {{ postgres_max_connections }}
+password_encryption = scram-sha-256
+timezone = '{{ postgres_timezone }}'
+log_timezone = '{{ postgres_timezone }}'
+
+shared_buffers = {{ postgres_shared_buffers_mb }}MB
+effective_cache_size = {{ postgres_effective_cache_size_mb }}MB
+maintenance_work_mem = {{ postgres_maintenance_work_mem_mb }}MB
+work_mem = {{ postgres_work_mem_mb }}MB
+{% for key, value in postgres_extra_settings | dictsort %}
+{{ key }} = {{ value }}
+{% endfor %}

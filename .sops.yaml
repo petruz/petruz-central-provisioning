@@ -2,9 +2,10 @@
 # SOPS creation rules. Public age keys only (not secret).
 # Two recipients: the daily key and the offline recovery key (see SECRETS.md).
 # After changing recipients, run `sops updatekeys -y` on every *.sops.* file.
+# No encrypted_regex: every value is encrypted, key names stay readable. A regex
+# silently leaves non-matching names (e.g. postgres_password_<app>) in plain text.
 creation_rules:
   - path_regex: .*\.sops\.(ya?ml|json)$
-    encrypted_regex: ^(data|stringData|password|secret|token|key|private_key|.*_password|.*_secret|.*_token|.*_key)$
     age: >-
       age134l0cqxdeeegffkzadxalu4dww2y65hqt9ucg3efk40eajuxh5fsppj6jy,
       age15c29fpsu2gqdm80vdyv20qmuslknyh70r3xazplc5jhph579u4nquz5swg

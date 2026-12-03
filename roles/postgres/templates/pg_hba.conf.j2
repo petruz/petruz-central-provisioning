@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+# TYPE  DATABASE        USER            ADDRESS                 METHOD
+local   all             postgres                                peer
+local   all             all                                     peer
+host    all             all             127.0.0.1/32            scram-sha-256
+host    all             all             ::1/128                 scram-sha-256
+local   replication     all                                     peer
+
+# Applications: own database and role only, from their client hosts.
+{% for db in postgres_databases %}
+{% for host in db.clients %}
+host    {{ db.name }}    {{ db.name }}    {{ hostvars[host]['ansible_host'] }}/32    scram-sha-256
+{% endfor %}
+{% endfor %}
+
+# Read-only roles.
+{% for ro in postgres_readonly_roles %}
+{% for host in ro.clients %}
+host    {{ ro.database }}    {{ ro.name }}    {{ hostvars[host]['ansible_host'] }}/32    scram-sha-256
+{% endfor %}
+{% endfor %}

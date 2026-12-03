@@ -29,6 +29,10 @@
   ansible.builtin.import_tasks: time.yml
   tags: [common, common_time]
 
+- name: Healthchecks helper
+  ansible.builtin.import_tasks: healthchecks.yml
+  tags: [common, common_healthchecks]
+
 - name: Unattended upgrades
   ansible.builtin.import_tasks: unattended_upgrades.yml
   tags: [common, common_upgrades]

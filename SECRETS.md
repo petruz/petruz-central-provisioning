@@ -1,7 +1,9 @@
 # Secrets
 
 All secrets live in this public repository **encrypted with SOPS + age**.
-Only values are encrypted; keys, structure and file names stay readable so that reviews and diffs work.
+**Every value** is encrypted; keys, structure and file names stay readable so that reviews and diffs work.
+There is deliberately no `encrypted_regex`: sops stores the rule in each file, and any variable whose
+name does not match it would be committed in plain text.
 
 ## Principles
 
@@ -45,7 +47,6 @@ age -p -o keys.txt.age ~/.config/sops/age/keys.txt
 ```yaml
 creation_rules:
   - path_regex: .*\.sops\.(ya?ml|json)$
-    encrypted_regex: ^(data|stringData|password|secret|token|key|private_key|.*_password|.*_secret|.*_token|.*_key)$
     age: >-
       age1DAILYKEYPUBLICPLACEHOLDER,
       age1RECOVERYKEYPUBLICPLACEHOLDER
@@ -72,14 +73,15 @@ Files named `*.sops.yml` inside `group_vars/` or `host_vars/` are decrypted at r
 
 | Secret                               | Used by          | Rotation notes                                  |
 |--------------------------------------|------------------|-------------------------------------------------|
-| `postgres_password_<app>`            | db, each app     | Change in SOPS, apply `db` and the app role     |
+| `postgres_password_<app>`            | db, each app     | vaultwarden, mealie, authelia, grafana, homeassistant. Change in SOPS, apply `db` and the app role |
+| `postgres_password_grafana_ha_ro`    | db, grafana      | Read-only role on the `homeassistant` database; same rotation |
 | `authelia_jwt_secret`, `authelia_session_secret`, `authelia_storage_encryption_key` | authelia | Changing the storage key needs a documented migration |
 | `authelia_users` (argon2 hashes)     | authelia         | Generate with `authelia crypto hash generate`   |
 | `caddy_origin_cert_key`              | caddy            | Cloudflare Origin CA private key; certificate itself is not secret |
 | `vaultwarden_admin_token`            | vaultwarden      | Store as argon2 hash                            |
 | `restic_password`                    | backup           | **Losing it makes backups unreadable**: it is in the break-glass kit |
-| `rclone_gdrive_config`               | backup           | OAuth token; see `BACKUP.md` for the expiry caveat |
-| `healthchecks_urls`                  | backup           | Ping URLs are semi-secret                       |
+| `rclone_gdrive_config`               | backup           | Full `rclone.conf` text with a `[gdrive]` remote (client id/secret + OAuth token); see `BACKUP.md` for the expiry caveat and the seed/working copy |
+| `healthchecks_urls`                  | postgres, backup | Ping URLs are semi-secret. Map `<host>: {postgres_dump, restic_backup, restic_prune, restic_check: <url>}` |
 | `telegram_bot_token`                 | healthchecks     | Configured in the healthchecks.io UI, kept in the kit |
 | `ssh_*` (only if private keys are needed) | bootstrap   | Prefer none: admin private keys stay on the admin PC; only public keys are in the repo |
 
@@ -90,6 +92,12 @@ Keep this table in sync with the code.
 ```bash
 sops inventories/test/group_vars/all/secrets.sops.yml          # edit interactively (decrypts in $EDITOR)
 sops set inventories/test/group_vars/all/secrets.sops.yml '["postgres_password_mealie"]' '"NEW_VALUE"'
+```
+
+Generate a random value without ever displaying it (machine-only secrets such as database passwords):
+
+```bash
+printf '"%s"' "$(openssl rand -hex 32)" | sops set --value-stdin inventories/test/group_vars/all/secrets.sops.yml '["postgres_password_mealie"]'
 ```
 
 Create a new encrypted file: write the plaintext to a temporary file **outside the repo**, then

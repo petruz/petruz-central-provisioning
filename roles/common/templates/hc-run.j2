@@ -1,0 +1,22 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Usage: hc-run <healthchecks ping URL or ""> <command> [args...]
+# Pings <url>/start, runs the command, then pings <url>/<exit code> with the
+# last lines of output. With an empty URL the command just runs (no monitoring).
+set -uo pipefail
+
+url="$1"; shift
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+
+ping() {
+  [ -n "$url" ] || return 0
+  curl -fsS -m 10 --retry 5 -o /dev/null --data-binary @- "$url/$1" || \
+    echo "hc-run: healthchecks ping '$1' failed" >&2
+}
+
+ping start </dev/null
+"$@" 2>&1 | tee "$log"
+rc=${PIPESTATUS[0]}
+tail -c 10000 "$log" | ping "$rc"
+exit "$rc"

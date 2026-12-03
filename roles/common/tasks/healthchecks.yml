@@ -1,0 +1,8 @@
+---
+- name: Install hc-run (healthchecks.io ping wrapper for jobs)
+  ansible.builtin.template:
+    src: hc-run.j2
+    dest: /usr/local/bin/hc-run
+    owner: root
+    group: root
+    mode: "0755"

@@ -30,12 +30,15 @@ A phase is done only when its acceptance criteria pass and the docs are updated.
 
 ## Phase 2: Database VM (`db`)
 
-- [ ] Role `postgres`: Debian PostgreSQL, `listen_addresses`, `pg_hba.conf` limited to the app hosts,
+- [x] Role `postgres`: Debian PostgreSQL, `listen_addresses`, `pg_hba.conf` limited to the app hosts,
       firewall allowing 5432 only from them, basic tuning for the VM size.
-- [ ] Databases and roles driven by a variable list (vaultwarden, mealie, authelia, grafana, homeassistant),
+- [x] Databases and roles driven by a variable list (vaultwarden, mealie, authelia, grafana, homeassistant),
       passwords from SOPS; read-only role for Grafana on the HA database.
-- [ ] Role `backup` (restic + rclone + systemd timers + healthchecks pings), first applied to `db`.
-- [ ] Runbook: restore a database; **restore tested on `test`**.
+      (HAOS client for `homeassistant` added in phase 5.)
+- [x] Role `backup` (restic + rclone + systemd timers + healthchecks pings), first applied to `db`.
+      (Enabled on `test` 2026-12-03: backup, prune and check run green against Google Drive.)
+- [x] Runbook: restore a database; **restore tested on `test`**.
+      (Local dump and restic/Google Drive restores tested 2026-12-03, see `docs/runbooks/restore-tests.md`.)
 
 **Done when**: a deliberately dropped database is restored from Google Drive and the healthchecks
 dashboard shows green runs; a stopped timer triggers the Telegram alert.

@@ -1,0 +1,91 @@
+---
+- name: Create application roles
+  community.postgresql.postgresql_user:
+    name: "{{ item }}"
+    password: "{{ lookup('ansible.builtin.vars', 'postgres_password_' ~ item) }}"
+    role_attr_flags: NOSUPERUSER,NOCREATEDB,NOCREATEROLE,LOGIN
+  loop: "{{ (postgres_databases + postgres_readonly_roles) | map(attribute='name') | list }}"
+  become: true
+  become_user: postgres
+  no_log: true
+
+- name: Create databases
+  community.postgresql.postgresql_db:
+    name: "{{ item.name }}"
+    owner: "{{ item.name }}"
+    encoding: UTF-8
+    template: template0
+  loop: "{{ postgres_databases }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  become_user: postgres
+
+- name: Revoke CONNECT from PUBLIC (only the owner and granted roles may connect)
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.name }}"
+    type: database
+    objs: "{{ item.name }}"
+    privs: CONNECT,TEMPORARY
+    roles: PUBLIC
+    state: absent
+  loop: "{{ postgres_databases }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+  become_user: postgres
+
+- name: Grant CONNECT to read-only roles
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.database }}"
+    type: database
+    objs: "{{ item.database }}"
+    privs: CONNECT
+    roles: "{{ item.name }}"
+  loop: "{{ postgres_readonly_roles }}"
+  loop_control:
+    label: "{{ item.name }} on {{ item.database }}"
+  become: true
+  become_user: postgres
+
+- name: Grant USAGE on schema public to read-only roles
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.database }}"
+    type: schema
+    objs: public
+    privs: USAGE
+    roles: "{{ item.name }}"
+  loop: "{{ postgres_readonly_roles }}"
+  loop_control:
+    label: "{{ item.name }} on {{ item.database }}"
+  become: true
+  become_user: postgres
+
+- name: Grant SELECT on existing tables to read-only roles
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.database }}"
+    type: table
+    schema: public
+    objs: ALL_IN_SCHEMA
+    privs: SELECT
+    roles: "{{ item.name }}"
+  loop: "{{ postgres_readonly_roles }}"
+  loop_control:
+    label: "{{ item.name }} on {{ item.database }}"
+  become: true
+  become_user: postgres
+
+- name: Grant SELECT on future tables of the owner to read-only roles
+  community.postgresql.postgresql_privs:
+    login_db: "{{ item.database }}"
+    type: default_privs
+    schema: public
+    objs: TABLES
+    privs: SELECT
+    roles: "{{ item.name }}"
+    target_roles: "{{ item.owner }}"
+  loop: "{{ postgres_readonly_roles }}"
+  loop_control:
+    label: "{{ item.name }} on {{ item.database }}"
+  become: true
+  become_user: postgres

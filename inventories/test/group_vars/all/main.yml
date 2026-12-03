@@ -2,6 +2,17 @@
 # Variables shared by every host in the test environment.
 # Secrets go in secrets.sops.yml next to this file, never here.
 
+# Environment name, used in paths such as the restic repository.
+homelab_env: test
+
+# healthchecks.io ping URLs, per host and job (secret: set in secrets.sops.yml as
+# healthchecks_urls: {<host>: {<job>: <url>}}). Empty = jobs run unmonitored, which is
+# only allowed while healthchecks_required is false.
+healthchecks_required: true
+
+# restic to Google Drive (rclone remote `gdrive`), with timers enabled.
+backup_enabled: true
+
 # Connection: after bootstrap, Ansible connects as the admin user and uses sudo.
 ansible_user: "{{ bootstrap_admin_user }}"
 
@@ -16,7 +27,8 @@ bootstrap_admin_ssh_keys:
   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOxqKHSNhri9lkvbvZc8oDmINceby3BNtc9baKNrnSEz admin"
 
 # --- common ---
-common_timezone: America/Chicago
+# Timers run on this clock: the healthchecks.io cron checks must use the same time zone.
+common_timezone: Europe/Rome
 # Fritz!Box first (LAN names), Google as fallback.
 common_dns_servers:
   - 192.168.15.1
