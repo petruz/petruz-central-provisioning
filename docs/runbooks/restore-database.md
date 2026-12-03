@@ -3,8 +3,8 @@
 Restores a single database on `db` from a dump. **Destructive**: the current database is dropped.
 Always rehearse on `test` first. `prod` additionally needs `CONFIRM=yes`.
 
-Status: `SOURCE=local` tested on `test` (2026-12-03). `SOURCE=restic` not yet tested
-(Google Drive repository pending, see `ROADMAP.md` phase 2).
+Status: `SOURCE=local` and `SOURCE=restic` (Google Drive) tested on `test` (2026-12-03),
+see `restore-tests.md`.
 
 ## 1. Stop the application that uses the database
 

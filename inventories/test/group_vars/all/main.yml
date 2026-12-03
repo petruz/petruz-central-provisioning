@@ -8,11 +8,10 @@ homelab_env: test
 # healthchecks.io ping URLs, per host and job (secret: set in secrets.sops.yml as
 # healthchecks_urls: {<host>: {<job>: <url>}}). Empty = jobs run unmonitored, which is
 # only allowed while healthchecks_required is false.
-healthchecks_required: false
+healthchecks_required: true
 
-# TODO(phase 0): off until the Google Drive rclone remote, restic_password and
-# healthchecks.io exist. Binaries, wrapper and units are installed anyway.
-backup_enabled: false
+# restic to Google Drive (rclone remote `gdrive`), with timers enabled.
+backup_enabled: true
 
 # Connection: after bootstrap, Ansible connects as the admin user and uses sudo.
 ansible_user: "{{ bootstrap_admin_user }}"

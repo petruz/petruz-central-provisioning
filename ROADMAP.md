@@ -35,10 +35,10 @@ A phase is done only when its acceptance criteria pass and the docs are updated.
 - [x] Databases and roles driven by a variable list (vaultwarden, mealie, authelia, grafana, homeassistant),
       passwords from SOPS; read-only role for Grafana on the HA database.
       (HAOS client for `homeassistant` added in phase 5.)
-- [ ] Role `backup` (restic + rclone + systemd timers + healthchecks pings), first applied to `db`.
-      (Written and applied with `backup_enabled: false`; waiting for phase 0 Google Drive + healthchecks.)
-- [ ] Runbook: restore a database; **restore tested on `test`**.
-      (Runbook done; restore from the local dump tested 2026-12-03; restic restore pending.)
+- [x] Role `backup` (restic + rclone + systemd timers + healthchecks pings), first applied to `db`.
+      (Enabled on `test` 2026-12-03: backup, prune and check run green against Google Drive.)
+- [x] Runbook: restore a database; **restore tested on `test`**.
+      (Local dump and restic/Google Drive restores tested 2026-12-03, see `docs/runbooks/restore-tests.md`.)
 
 **Done when**: a deliberately dropped database is restored from Google Drive and the healthchecks
 dashboard shows green runs; a stopped timer triggers the Telegram alert.
