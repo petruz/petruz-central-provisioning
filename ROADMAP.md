@@ -22,8 +22,9 @@ A phase is done only when its acceptance criteria pass and the docs are updated.
       (Verified through Ansible on 2026-12-03 with a dummy value; daily + recovery recipients.)
 - [x] `renovate.json` (Docker images, GitHub Actions, Ansible collections).
 - [x] Inventories `test` and `prod` (prod only with placeholders at this stage).
-- [ ] Roles `bootstrap` (users, SSH keys, disable password login, sudo) and `common` (packages, time sync,
-      unattended-upgrades, nftables base rules, hostname). Written and linted; not yet applied to `test`.
+- [x] Roles `bootstrap` (users, SSH keys, disable password login, sudo) and `common` (packages, time sync,
+      unattended-upgrades, nftables base rules, hostname, DNS resolvers). Applied to `test` on 2026-12-03;
+      second run of bootstrap and site: `changed=0` on all hosts.
 
 **Done when**: `make lint`, `make apply ENV=test` pass twice with zero changes on the second run.
 

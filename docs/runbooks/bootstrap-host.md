@@ -2,7 +2,7 @@
 
 Brings a fresh Debian 13 VM under Ansible. Ansible first connects as `bootstrap_initial_user`
 (per environment in `group_vars`): `root`, or an existing user with NOPASSWD sudo. On `test` it is `test`.
-Rehearse on `test` first. Status: **not yet tested on `test`** (phase 1 in progress).
+Rehearse on `test` first. Status: tested on `test` (test-edge, test-db, test-apps) on 2026-12-03.
 
 ## Prerequisites
 
