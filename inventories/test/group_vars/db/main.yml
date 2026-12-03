@@ -1,0 +1,36 @@
+---
+# --- postgres ---
+# One database + role per app (password: postgres_password_<name> in SOPS).
+postgres_databases:
+  - name: vaultwarden
+    clients: "{{ groups['apps'] }}"
+  - name: mealie
+    clients: "{{ groups['apps'] }}"
+  - name: grafana
+    clients: "{{ groups['apps'] }}"
+  - name: authelia
+    clients: "{{ groups['edge'] }}"
+  # Home Assistant recorder. The HAOS host is added as a client in phase 5.
+  - name: homeassistant
+    clients: []
+
+postgres_readonly_roles:
+  # Grafana reads Home Assistant history.
+  - name: grafana_ha_ro
+    database: homeassistant
+    owner: homeassistant
+    clients: "{{ groups['apps'] }}"
+
+# Firewall: open PostgreSQL only to the client hosts above.
+postgres_client_ips: >-
+  {{ (postgres_databases + postgres_readonly_roles) | map(attribute='clients') | flatten | unique
+     | map('extract', hostvars, 'ansible_host') | list }}
+common_nftables_extra_input_rules: >-
+  {{ ['ip saddr { ' ~ (postgres_client_ips | join(', ')) ~ ' } tcp dport '
+      ~ (postgres_port | default(5432)) ~ ' accept']
+     if postgres_client_ips | length > 0 else [] }}
+
+# --- backup ---
+backup_wrapper_name: restic-db
+backup_paths:
+  - /var/backups/postgres

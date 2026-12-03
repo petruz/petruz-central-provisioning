@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Dump PostgreSQL databases to {{ postgres_dump_dir }}
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=postgres
+EnvironmentFile=/etc/default/postgres-dump
+ExecStart=/usr/local/bin/hc-run ${HC_URL} /usr/local/sbin/postgres-dump
+Nice=10
+IOSchedulingClass=idle

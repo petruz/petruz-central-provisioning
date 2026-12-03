@@ -1,0 +1,18 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Dumps every managed database (pg_dump -Fc) and the global objects into
+# {{ postgres_dump_dir }}. Runs as postgres. Each file is replaced atomically.
+set -euo pipefail
+umask 077
+cd "{{ postgres_dump_dir }}"
+
+for db in {{ postgres_databases | map(attribute='name') | join(' ') }}; do
+  echo "dumping $db"
+  pg_dump --format=custom --file="$db.dump.tmp" "$db"
+  mv -f "$db.dump.tmp" "$db.dump"
+done
+
+echo "dumping globals (roles without passwords)"
+pg_dumpall --globals-only --no-role-passwords --file=globals.sql.tmp
+mv -f globals.sql.tmp globals.sql
+ls -l

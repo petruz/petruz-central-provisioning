@@ -1,0 +1,37 @@
+---
+postgres_version: "17"
+postgres_port: 5432
+postgres_listen_addresses:
+  - localhost
+  - "{{ ansible_host }}"
+
+# One database + one owner role per app. Role name = database name; the password
+# comes from the SOPS variable postgres_password_<name>. clients = inventory hosts
+# allowed to connect (pg_hba + firewall).
+#   - name: mealie
+#     clients: "{{ groups['apps'] }}"
+postgres_databases: []
+
+# Read-only login roles: SELECT on every table of <database> in schema public,
+# including tables <owner> creates later. Password: postgres_password_<name>.
+#   - name: grafana_ha_ro
+#     database: homeassistant
+#     owner: homeassistant
+#     clients: "{{ groups['apps'] }}"
+postgres_readonly_roles: []
+
+# Tuning, sized from the VM memory.
+postgres_memory_mb: "{{ ansible_facts['memtotal_mb'] }}"
+postgres_max_connections: 100
+postgres_shared_buffers_mb: "{{ (postgres_memory_mb | int * 0.25) | int }}"
+postgres_effective_cache_size_mb: "{{ (postgres_memory_mb | int * 0.75) | int }}"
+postgres_maintenance_work_mem_mb: "{{ [(postgres_memory_mb | int * 0.05) | int, 64] | max }}"
+postgres_work_mem_mb: 8
+# Extra postgresql.conf settings, e.g. {log_min_duration_statement: "1s"}.
+postgres_extra_settings: {}
+
+# Nightly dumps (pg_dump -Fc per database + globals), picked up by the backup role.
+postgres_dump_dir: /var/backups/postgres
+postgres_dump_time: "02:00"
+postgres_dump_healthcheck_url: >-
+  {{ (healthchecks_urls | default({})).get(inventory_hostname, {}).get('postgres_dump', '') }}

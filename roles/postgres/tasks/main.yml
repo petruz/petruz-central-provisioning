@@ -1,0 +1,60 @@
+---
+- name: Validate PostgreSQL variables
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.vars', 'postgres_password_' ~ item, default='') | length >= 16
+    fail_msg: "postgres_password_{{ item }} is missing or shorter than 16 characters (set it in SOPS)."
+    quiet: true
+  loop: "{{ (postgres_databases + postgres_readonly_roles) | map(attribute='name') | list }}"
+  no_log: true
+
+- name: Validate dump monitoring
+  ansible.builtin.assert:
+    that:
+      - not (healthchecks_required | default(true) | bool) or postgres_dump_healthcheck_url | length > 0
+    fail_msg: "healthchecks_urls['{{ inventory_hostname }}']['postgres_dump'] must be set (healthchecks_required)."
+    quiet: true
+
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name:
+      - "postgresql-{{ postgres_version }}"
+      - "postgresql-client-{{ postgres_version }}"
+      - python3-psycopg2
+      - acl
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Configure PostgreSQL
+  ansible.builtin.template:
+    src: homelab.conf.j2
+    dest: "/etc/postgresql/{{ postgres_version }}/main/conf.d/90-homelab.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Restart postgresql
+
+- name: Configure client authentication (pg_hba.conf)
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "/etc/postgresql/{{ postgres_version }}/main/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reload postgresql
+
+- name: Enable PostgreSQL
+  ansible.builtin.systemd_service:
+    name: "postgresql@{{ postgres_version }}-main"
+    enabled: true
+    state: started
+
+- name: Apply configuration changes now
+  ansible.builtin.meta: flush_handlers
+
+- name: Databases and roles
+  ansible.builtin.import_tasks: databases.yml
+
+- name: Nightly dumps
+  ansible.builtin.import_tasks: dump.yml

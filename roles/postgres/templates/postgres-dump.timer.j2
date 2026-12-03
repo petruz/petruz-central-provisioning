@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Nightly PostgreSQL dumps
+
+[Timer]
+OnCalendar=*-*-* {{ postgres_dump_time }}:00
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target
