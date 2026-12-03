@@ -17,7 +17,9 @@ Backups are encrypted client-side before leaving the LAN; Google Drive only sees
   When Renovate bumps a version, update the checksum from the release's `SHA256SUMS`.
 - **Switch**: `backup_enabled` (true by default). While false (test, until Google Drive exists) the
   binaries, wrapper and units are installed but no credentials are deployed and the timers are stopped.
-- **Integrity**: weekly `restic check --read-data-subset=5%`.
+- **Integrity**: weekly `restic check --read-data-subset=5%` (Sunday 05:00).
+- **Locking**: every job waits up to `backup_retry_lock` (2h) for another job's repository lock, because
+  after downtime `Persistent=true` can start the missed backup, prune and check at the same time.
 
 ## Scope
 
@@ -45,6 +47,12 @@ VM-level backups (Proxmox vzdump) are optional and not part of phase 1.
 - If the Google Cloud OAuth consent screen is in "Testing" mode, refresh tokens expire after 7 days and
   backups start failing. Set the app to "In production" (acceptable for personal use).
 - The healthchecks "missing ping" alert is what tells you when the token has silently expired.
+- rclone writes refreshed access tokens back into `/etc/restic/rclone.conf`. Ansible therefore manages
+  `/etc/restic/rclone.conf.managed` and copies it over the working file only when `rclone_gdrive_config`
+  changes (or the working file is missing), so `make apply` stays idempotent.
+- The OAuth client is a **Desktop app** client, scope `drive.file` (rclone only sees what it created).
+  Publishing the consent screen to production requires an app name, support email, home page and
+  privacy policy URL on an **authorized domain** (`petruz-central.it`); no logo, so no verification.
 - Optional later: a second copy (USB disk or NAS) to follow a 3-2-1 strategy.
 
 ## Restore procedures

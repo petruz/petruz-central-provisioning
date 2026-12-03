@@ -33,6 +33,10 @@ backup_keep_weekly: 4
 backup_keep_monthly: 6
 backup_check_subset: 5%
 
+# How long a job waits for another job's repository lock before failing. Timers are
+# Persistent, so after downtime the missed backup, prune and check can start together.
+backup_retry_lock: 2h
+
 # healthchecks.io ping URLs (SOPS: healthchecks_urls.<host>.restic_backup|restic_prune|restic_check).
 backup_healthcheck_urls:
   backup: "{{ (healthchecks_urls | default({})).get(inventory_hostname, {}).get('restic_backup', '') }}"

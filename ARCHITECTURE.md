@@ -116,6 +116,7 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 17 | Dumps belong to the `postgres` role (02:00, `pg_dump -Fc` + globals without passwords); `backup` only ships paths | A dump never depends on restic being configured; roles/passwords come from SOPS |
 | 18 | restic and rclone as pinned upstream binaries with SHA-256 checksums in the role | Debian ships restic 0.18 / rclone 1.60; same restic version as the admin PC |
 | 19 | `hc-run` wrapper (common role) pings healthchecks.io start/exit-code with the log tail; `healthchecks_required` is true in prod | One monitoring path for every job; missing URLs fail the run in prod |
+| 20 | Own Google OAuth client (Desktop app, `drive.file`, consent screen in production); Ansible manages an rclone seed config and leaves the token-refreshed working copy alone | No shared rate limit, no 7-day token expiry, idempotent applies |
 
 ## Open questions
 

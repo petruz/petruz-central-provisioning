@@ -7,6 +7,6 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/restic/healthchecks.env
-ExecStart=/usr/local/bin/hc-run ${HC_PRUNE} /usr/local/sbin/{{ backup_wrapper_name }} forget --prune --keep-daily {{ backup_keep_daily }} --keep-weekly {{ backup_keep_weekly }} --keep-monthly {{ backup_keep_monthly }}
+ExecStart=/usr/local/bin/hc-run ${HC_PRUNE} /usr/local/sbin/{{ backup_wrapper_name }} forget --retry-lock {{ backup_retry_lock }} --prune --keep-daily {{ backup_keep_daily }} --keep-weekly {{ backup_keep_weekly }} --keep-monthly {{ backup_keep_monthly }}
 Nice=10
 IOSchedulingClass=idle
