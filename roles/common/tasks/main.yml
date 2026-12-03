@@ -16,6 +16,11 @@
   ansible.builtin.import_tasks: hostname.yml
   tags: [common, common_hostname]
 
+- name: DNS resolvers
+  ansible.builtin.import_tasks: dns.yml
+  when: common_dns_servers | length > 0
+  tags: [common, common_dns]
+
 - name: Packages
   ansible.builtin.import_tasks: packages.yml
   tags: [common, common_packages]

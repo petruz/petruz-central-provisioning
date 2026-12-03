@@ -4,6 +4,13 @@ common_hostname: "{{ inventory_hostname }}"
 common_domain: ""
 common_timezone: Etc/UTC
 
+# DNS resolvers written to /etc/resolv.conf (max 3, in order). Empty = file not managed.
+# ifupdown ignores "dns-nameservers" without the resolvconf package, so a static
+# IP config alone leaves the VM without DNS.
+common_dns_servers: []
+# Optional search domains, e.g. ["example.com"].
+common_dns_search: []
+
 common_packages:
   - ca-certificates
   - curl

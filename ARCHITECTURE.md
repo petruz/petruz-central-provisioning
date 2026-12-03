@@ -36,7 +36,8 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
 
 ## Networking
 
-- Static IPs on the LAN.
+- Static IPs on the LAN. DNS resolvers are set by the `common` role in `/etc/resolv.conf`
+  (`common_dns_servers`), because ifupdown ignores `dns-nameservers` without the `resolvconf` package.
 - Cloudflare manages DNS and public TLS. Caddy on `edge` serves a **Cloudflare Origin CA certificate**
   (SOPS-encrypted private key) with Cloudflare SSL mode "Full (strict)". No DNS-01 plugin is needed,
   so the stock Caddy image is used.

@@ -17,6 +17,10 @@ bootstrap_admin_ssh_keys:
 
 # --- common ---
 common_timezone: America/Chicago
+# Fritz!Box first (LAN names), Google as fallback.
+common_dns_servers:
+  - 192.168.15.1
+  - 8.8.8.8
 # Local domain already used in /etc/hosts on the test VMs.
 common_domain: petruz-central.it
 # LAN allowed to reach SSH.
