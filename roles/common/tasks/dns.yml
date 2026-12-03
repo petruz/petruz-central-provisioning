@@ -1,0 +1,33 @@
+---
+- name: Validate DNS servers
+  ansible.builtin.assert:
+    that:
+      - common_dns_servers | length <= 3
+      - common_dns_servers | select('search', 'CHANGE_ME') | list | length == 0
+    fail_msg: "common_dns_servers: at most 3 entries, no placeholders."
+    quiet: true
+
+- name: Render /etc/resolv.conf
+  ansible.builtin.template:
+    src: resolv.conf.j2
+    dest: /etc/resolv.conf
+    owner: root
+    group: root
+    mode: "0644"
+    follow: false
+
+# Debian 13 uses dhcpcd (also for IPv6 RA); stop it from rewriting resolv.conf.
+- name: Check for dhcpcd configuration
+  ansible.builtin.stat:
+    path: /etc/dhcpcd.conf
+  register: common_dhcpcd_conf
+
+- name: Keep dhcpcd away from /etc/resolv.conf
+  ansible.builtin.lineinfile:
+    path: /etc/dhcpcd.conf
+    regexp: '^\s*nohook\s+resolv\.conf\s*$'
+    line: nohook resolv.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: common_dhcpcd_conf.stat.exists

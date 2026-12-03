@@ -1,0 +1,110 @@
+# Backup and restore
+
+Goal: restore any single service in **minutes**, and rebuild everything from this repo plus backups.
+Backups are encrypted client-side before leaving the LAN; Google Drive only sees ciphertext.
+
+## Design
+
+- **Tool**: restic, repository on Google Drive through rclone (`rclone:gdrive:homelab/<env>/<host>`).
+- **One restic repository per host** and environment, so a host can be restored independently.
+- **Credentials**: `restic_password` and the rclone config are SOPS-encrypted and deployed by the `backup` role.
+  A copy of `restic_password` is in the offline break-glass kit (`SECRETS.md`).
+- **Scheduling**: systemd timers (not cron), with `Persistent=true` so missed runs are caught up.
+- **Monitoring**: every job pings healthchecks.io (`/start`, success, `/fail`). healthchecks alerts on
+  failure **and on missing pings**, and forwards to Telegram.
+- **Retention** (initial): 7 daily, 4 weekly, 6 monthly. `restic forget --prune` runs weekly.
+- **Integrity**: weekly `restic check --read-data-subset=5%`.
+
+## Scope
+
+| Host   | What is backed up                                                                 | How                                    |
+|--------|-----------------------------------------------------------------------------------|----------------------------------------|
+| `db`   | All databases: Vaultwarden, Mealie, Authelia, Grafana, Home Assistant recorder; plus roles (globals) | `pg_dump -Fc` per database into `/var/backups/postgres/`, then restic |
+| `apps` | `/srv/vaultwarden/` (attachments, sends, RSA keys), `/srv/mealie/`, `/srv/grafana/`; Compose files are in git | restic on the paths (stop-free; see notes) |
+| `edge` | `/srv/authelia/` (state/config), `/srv/caddy/` (data, e.g. issued state)           | restic on the paths                    |
+| `haos` | Home Assistant backups                                                            | Existing Google Drive mechanism for now; unify later |
+
+Not backed up: Docker images, anything reproducible from git, the OS itself.
+VM-level backups (Proxmox vzdump) are optional and not part of phase 1.
+
+### Notes
+
+- The Home Assistant recorder database can be large. It is dumped as its own database so it can be restored
+  or excluded separately. Keep `purge_keep_days` reasonable on the HA side.
+- Vaultwarden keeps its data in PostgreSQL, but the **data directory** (attachments, RSA keys) must be
+  backed up too. Without the RSA keys, existing sessions are invalidated.
+- Dumps are taken at 02:00, restic runs at 02:30, so the dump is always included in that night's snapshot.
+
+## Google Drive caveats
+
+- Use your **own OAuth client ID** for rclone (the shared default is rate-limited).
+- If the Google Cloud OAuth consent screen is in "Testing" mode, refresh tokens expire after 7 days and
+  backups start failing. Set the app to "In production" (acceptable for personal use).
+- The healthchecks "missing ping" alert is what tells you when the token has silently expired.
+- Optional later: a second copy (USB disk or NAS) to follow a 3-2-1 strategy.
+
+## Restore procedures
+
+All commands assume the backup role has already deployed `restic` and the rclone config on the host.
+Use the helper `restic-<host>` wrapper (it exports repository and password) created by the role.
+**Always rehearse on `test` first.**
+
+### List snapshots
+
+```bash
+sudo restic-<host> snapshots
+```
+
+### Restore a single database (example: Vaultwarden)
+
+```bash
+# 1. Stop the app that uses the database
+cd /opt/vaultwarden && docker compose stop            # on apps
+
+# 2. On db: fetch the dump of the chosen snapshot
+sudo restic-db restore latest --target /tmp/restore --include /var/backups/postgres/vaultwarden.dump
+
+# 3. Recreate and restore
+sudo -u postgres dropdb vaultwarden
+sudo -u postgres createdb -O vaultwarden vaultwarden
+sudo -u postgres pg_restore -d vaultwarden --no-owner --role=vaultwarden /tmp/restore/var/backups/postgres/vaultwarden.dump
+
+# 4. Start the app and verify login and data
+cd /opt/vaultwarden && docker compose start
+```
+
+A `make restore ENV=<env> SERVICE=<name>` target wraps these steps once the roles exist.
+
+### Restore service files (example: Mealie data on `apps`)
+
+```bash
+cd /opt/mealie && docker compose stop
+sudo restic-apps restore latest --target / --include /srv/mealie
+cd /opt/mealie && docker compose start
+```
+
+### Full rebuild of one VM (RTO target: under 1 hour)
+
+1. Recreate the VM from the Debian 13 template with the same IP and hostname.
+2. `make apply ENV=<env> LIMIT=<host>`: installs everything, but with empty data.
+3. Stop the services, restore data as above (databases on `db`, files on `apps`/`edge`).
+4. Start the services and run the verification checklist.
+
+### Total loss
+
+Follow `SECRETS.md` ("Recovery from zero") first to regain access to the secrets, then rebuild in order:
+`db` -> `edge` -> `apps` -> Home Assistant (restore its backup from Google Drive).
+
+## Verification checklist
+
+- Vaultwarden: login works, an old item with an attachment opens.
+- Mealie: recipes present, images load.
+- Authelia: login with 2FA works.
+- Grafana: dashboards load, Home Assistant data shows recent and historical points.
+- healthchecks.io: all checks green after the next scheduled run.
+
+## Restore test
+
+- Monthly, on `test`: restore the latest `prod` snapshot of one database and one file set into the test
+  environment and run the checklist. Record the date and outcome in `docs/runbooks/restore-tests.md`.
+- A backup that has never been restored is not a backup.

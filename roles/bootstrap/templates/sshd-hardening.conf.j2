@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+# Loaded before other drop-ins (sshd keeps the first value it reads).
+PermitRootLogin {{ bootstrap_ssh_permit_root_login }}
+PasswordAuthentication {{ 'yes' if bootstrap_ssh_password_authentication | bool else 'no' }}
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+PermitEmptyPasswords no
+X11Forwarding no

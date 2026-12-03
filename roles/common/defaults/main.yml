@@ -1,0 +1,40 @@
+---
+common_hostname: "{{ inventory_hostname }}"
+# Local DNS domain. When set, /etc/hosts maps 127.0.1.1 to "<host>.<domain> <host>".
+common_domain: ""
+common_timezone: Etc/UTC
+
+# DNS resolvers written to /etc/resolv.conf (max 3, in order). Empty = file not managed.
+# ifupdown ignores "dns-nameservers" without the resolvconf package, so a static
+# IP config alone leaves the VM without DNS.
+common_dns_servers: []
+# Optional search domains, e.g. ["example.com"].
+common_dns_search: []
+
+common_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - htop
+  - jq
+  - less
+  - nftables
+  - qemu-guest-agent
+  - rsync
+  - systemd-timesyncd
+  - unattended-upgrades
+  - apt-listchanges
+  - vim-tiny
+
+# unattended-upgrades: security updates only, no automatic reboot.
+common_unattended_upgrades_origins:
+  - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
+common_unattended_upgrades_auto_reboot: false
+common_unattended_upgrades_auto_reboot_time: "04:00"
+
+# nftables: default-drop inbound. SSH is only accepted from these CIDRs (IPv4 or IPv6).
+common_ssh_allowed_cidrs: []
+common_ssh_port: 22
+# Extra input-chain rules added by later roles/inventories, one nft statement per item,
+# e.g. 'ip saddr 192.168.13.102 tcp dport 5432 accept'.
+common_nftables_extra_input_rules: []

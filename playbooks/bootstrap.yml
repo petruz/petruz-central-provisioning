@@ -1,0 +1,14 @@
+---
+# First run on fresh VMs: `make bootstrap ENV=test [LIMIT=test-db]`.
+# Connects as bootstrap_initial_user (set per environment in group_vars): root, or an
+# existing sudo user. With root, re-run after root login is disabled with
+# `make bootstrap ENV=<env> EXTRA="-e bootstrap_initial_user=<admin>"`.
+- name: Bootstrap hosts
+  hosts: all
+  gather_facts: false
+  vars:
+    ansible_user: "{{ bootstrap_initial_user }}"
+  become: "{{ bootstrap_initial_user != 'root' }}"
+  roles:
+    - role: bootstrap
+      tags: [bootstrap]

@@ -1,0 +1,5 @@
+# Controller-side Python tools, installed into .venv by `make setup`.
+ansible-core==2.22.1
+ansible-lint==26.11.1
+yamllint==1.38.0
+pre-commit==4.7.0

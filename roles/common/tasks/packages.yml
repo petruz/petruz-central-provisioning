@@ -1,0 +1,20 @@
+---
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# Debian starts the agent through udev when Proxmox exposes the device
+# (VM option "QEMU Guest Agent"); without it the service cannot start.
+- name: Check for the QEMU guest agent device
+  ansible.builtin.stat:
+    path: /dev/virtio-ports/org.qemu.guest_agent.0
+  register: common_qga_device
+
+- name: Start qemu-guest-agent
+  ansible.builtin.systemd_service:
+    name: qemu-guest-agent
+    state: started
+  when: common_qga_device.stat.exists

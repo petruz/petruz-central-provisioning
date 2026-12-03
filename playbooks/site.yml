@@ -1,0 +1,9 @@
+---
+# Main playbook: `make check|apply ENV=<env> [TAGS=...] [LIMIT=...]`.
+# Hosts must have been bootstrapped first (playbooks/bootstrap.yml).
+- name: Base configuration
+  hosts: all
+  become: true
+  roles:
+    - role: common
+      tags: [common]

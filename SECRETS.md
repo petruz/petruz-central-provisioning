@@ -1,0 +1,137 @@
+# Secrets
+
+All secrets live in this public repository **encrypted with SOPS + age**.
+Only values are encrypted; keys, structure and file names stay readable so that reviews and diffs work.
+
+## Principles
+
+1. No plaintext secret ever enters git (enforced by `.gitignore`, pre-commit and gitleaks).
+2. Recovery must **not** depend on any service deployed by this repo (in particular **not** on Vaultwarden).
+3. Two age recipients can decrypt everything: a *daily key* and an *offline recovery key*.
+4. Private keys are generated and handled by the human only. Claude Code never reads them (see `CLAUDE.md`).
+
+## Keys
+
+| Key            | Purpose                       | Where the private part lives                                             |
+|----------------|-------------------------------|--------------------------------------------------------------------------|
+| Daily key      | Day-to-day edit and deploy    | `~/.config/sops/age/keys.txt` on trusted PCs; passphrase-protected copy on Proton Drive |
+| Recovery key   | Disaster recovery only        | Offline: 2 copies in 2 physical places (USB stick and/or paper), never online in clear text |
+
+Public keys (`age1...`) are not secret and are committed in `.sops.yaml`.
+
+### Generate keys (human only)
+
+```bash
+mkdir -p ~/.config/sops/age
+age-keygen -o ~/.config/sops/age/keys.txt        # daily key
+chmod 600 ~/.config/sops/age/keys.txt
+age-keygen -y ~/.config/sops/age/keys.txt        # prints the PUBLIC key
+
+age-keygen -o recovery-key.txt                   # recovery key: run on a trusted machine
+age-keygen -y recovery-key.txt                   # prints the PUBLIC key
+# Store recovery-key.txt offline (see Break-glass kit), then securely delete the local copy.
+```
+
+Passphrase-protected backup copy of the daily key (for Proton Drive):
+
+```bash
+age -p -o keys.txt.age ~/.config/sops/age/keys.txt
+```
+
+## Repository configuration
+
+`.sops.yaml` (replace the placeholders with the two public keys):
+
+```yaml
+creation_rules:
+  - path_regex: .*\.sops\.(ya?ml|json)$
+    encrypted_regex: ^(data|stringData|password|secret|token|key|private_key|.*_password|.*_secret|.*_token|.*_key)$
+    age: >-
+      age1DAILYKEYPUBLICPLACEHOLDER,
+      age1RECOVERYKEYPUBLICPLACEHOLDER
+```
+
+Ansible loads encrypted vars automatically through the `community.sops` vars plugin (`ansible.cfg`):
+
+```ini
+[defaults]
+vars_plugins_enabled = host_group_vars,community.sops.sops
+```
+
+Files named `*.sops.yml` inside `group_vars/` or `host_vars/` are decrypted at runtime, in memory.
+
+## File and variable conventions
+
+- Encrypted vars: `inventories/<env>/group_vars/<group>/secrets.sops.yml` or `host_vars/<host>/secrets.sops.yml`.
+- Variable names are prefixed by role and marked: `postgres_password_vaultwarden`, `authelia_jwt_secret`.
+- Tasks that use secrets set `no_log: true`.
+- Rendered secret files on hosts: mode `0600`, owned by the service user or root.
+- Each environment (`test`, `prod`) has its **own** secrets. Never reuse a prod secret in test.
+
+## Secret inventory (names and purpose only, never values)
+
+| Secret                               | Used by          | Rotation notes                                  |
+|--------------------------------------|------------------|-------------------------------------------------|
+| `postgres_password_<app>`            | db, each app     | Change in SOPS, apply `db` and the app role     |
+| `authelia_jwt_secret`, `authelia_session_secret`, `authelia_storage_encryption_key` | authelia | Changing the storage key needs a documented migration |
+| `authelia_users` (argon2 hashes)     | authelia         | Generate with `authelia crypto hash generate`   |
+| `caddy_origin_cert_key`              | caddy            | Cloudflare Origin CA private key; certificate itself is not secret |
+| `vaultwarden_admin_token`            | vaultwarden      | Store as argon2 hash                            |
+| `restic_password`                    | backup           | **Losing it makes backups unreadable**: it is in the break-glass kit |
+| `rclone_gdrive_config`               | backup           | OAuth token; see `BACKUP.md` for the expiry caveat |
+| `healthchecks_urls`                  | backup           | Ping URLs are semi-secret                       |
+| `telegram_bot_token`                 | healthchecks     | Configured in the healthchecks.io UI, kept in the kit |
+| `ssh_*` (only if private keys are needed) | bootstrap   | Prefer none: admin private keys stay on the admin PC; only public keys are in the repo |
+
+Keep this table in sync with the code.
+
+## Daily operations
+
+```bash
+sops inventories/test/group_vars/all/secrets.sops.yml          # edit interactively (decrypts in $EDITOR)
+sops set inventories/test/group_vars/all/secrets.sops.yml '["postgres_password_mealie"]' '"NEW_VALUE"'
+```
+
+Create a new encrypted file: write the plaintext to a temporary file **outside the repo**, then
+`sops -e --filename-override <target-path> tmp.yml > <target-path>` and delete the temporary file.
+
+## Rotation and key changes
+
+**Add or remove a recipient** (e.g. new recovery key): edit `.sops.yaml`, then for every encrypted file:
+
+```bash
+find . -name '*.sops.*' -not -path './.git/*' -exec sops updatekeys -y {} \;
+```
+
+**Rotate the data keys** of the files: `sops rotate -i <file>`.
+
+**Daily key lost or stolen**
+1. Generate a new daily key, replace its public key in `.sops.yaml`, run `updatekeys` (using the recovery key if the old one is gone).
+2. Treat every secret as compromised if the key was stolen: rotate the secret values themselves
+   (database passwords, Authelia secrets, tokens, Origin CA certificate, `restic_password` with `restic key`), prod first.
+3. Rewriting git history does **not** undo exposure of a public repository: assume anything pushed is public.
+
+## Break-glass kit (keep offline, update after every change)
+
+Print or store on an encrypted USB stick, in two separate physical places:
+
+1. The age **recovery private key**.
+2. The `restic_password`.
+3. The Google account and rclone setup notes (client ID, how to re-authorize; see `BACKUP.md`).
+4. The Cloudflare account recovery information and healthchecks.io/Telegram bot account details.
+5. The repository URL and a one-page version of the recovery procedure below.
+
+Nothing in this kit may depend on Vaultwarden being up.
+
+## Recovery from zero
+
+Scenario: all VMs and your PC are lost.
+
+1. On any machine, install `git` and `mise`; clone the repository.
+2. Retrieve the recovery key from the offline kit and point SOPS at it:
+   `export SOPS_AGE_KEY_FILE=/path/to/recovery-key.txt` (temporary file, delete it afterwards).
+3. `make setup` to install pinned tools.
+4. Check decryption works without printing anything: `make check ENV=test` should start without secret errors.
+5. Recreate the Proxmox VMs (Debian 13), then `make bootstrap` and `make apply` (`docs/runbooks/bootstrap-host.md`).
+6. Restore data following `BACKUP.md` ("Full rebuild").
+7. Generate a **new** daily key and re-key the repository (see above); retire the temporary use of the recovery key.

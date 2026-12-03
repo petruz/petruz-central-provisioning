@@ -1,0 +1,14 @@
+# Pinned tool versions for this repo. Renovate keeps them current.
+# Python tools (ansible-core, ansible-lint, yamllint, pre-commit) are pinned in
+# requirements.txt and installed into .venv by `make setup`.
+
+[tools]
+python = "3.14.10"
+sops = "3.13.3"
+age = "1.4.0"
+restic = "0.20.0"
+gitleaks = "8.30.1"
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+ANSIBLE_CONFIG = "{{config_root}}/ansible.cfg"

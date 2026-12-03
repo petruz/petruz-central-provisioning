@@ -1,0 +1,34 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# Only the "homelab" table is replaced, so rules owned by other software
+# (e.g. Docker in phase 3) survive a reload.
+{% set v4 = common_ssh_allowed_cidrs | reject('search', ':') | list %}
+{% set v6 = common_ssh_allowed_cidrs | select('search', ':') | list %}
+
+table inet homelab
+delete table inet homelab
+
+table inet homelab {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        ct state established,related accept
+        ct state invalid drop
+        iif "lo" accept
+        meta l4proto { icmp, ipv6-icmp } accept
+
+{% if v4 %}
+        ip saddr { {{ v4 | join(', ') }} } tcp dport {{ common_ssh_port }} accept
+{% endif %}
+{% if v6 %}
+        ip6 saddr { {{ v6 | join(', ') }} } tcp dport {{ common_ssh_port }} accept
+{% endif %}
+{% for rule in common_nftables_extra_input_rules %}
+        {{ rule }}
+{% endfor %}
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

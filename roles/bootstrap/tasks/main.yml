@@ -1,0 +1,101 @@
+---
+- name: Validate bootstrap variables
+  ansible.builtin.assert:
+    that:
+      - bootstrap_admin_user | length > 0
+      - bootstrap_admin_user != 'CHANGE_ME'
+      - bootstrap_admin_user != 'root'
+      - bootstrap_admin_ssh_keys | length > 0
+      - bootstrap_admin_ssh_keys | select('search', 'CHANGE_ME') | list | length == 0
+    fail_msg: >-
+      Set bootstrap_admin_user and bootstrap_admin_ssh_keys in
+      inventories/<env>/group_vars/all/main.yml (placeholders still present).
+    quiet: true
+
+- name: Ensure python3 is present (raw, before facts)
+  ansible.builtin.raw: >-
+    test -x /usr/bin/python3 && echo present ||
+    { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 && echo installed; }
+  register: bootstrap_python
+  changed_when: "'installed' in bootstrap_python.stdout"
+
+- name: Gather facts
+  ansible.builtin.setup:
+
+- name: Assert the host runs Debian 13
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == 'Debian'
+      - ansible_facts['distribution_major_version'] == '13'
+    fail_msg: >-
+      Only Debian 13 is supported (found {{ ansible_facts['distribution'] }}
+      {{ ansible_facts['distribution_version'] }}).
+    quiet: true
+
+- name: Gather installed packages
+  ansible.builtin.package_facts:
+
+# Only refresh the apt cache (which needs DNS) when something is missing.
+- name: Install missing bootstrap packages
+  ansible.builtin.apt:
+    name: "{{ bootstrap_packages | difference(ansible_facts['packages'].keys()) }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: bootstrap_packages | difference(ansible_facts['packages'].keys()) | length > 0
+
+- name: Create admin user
+  ansible.builtin.user:
+    name: "{{ bootstrap_admin_user }}"
+    shell: "{{ bootstrap_admin_shell }}"
+    groups: "{{ bootstrap_admin_groups }}"
+    append: true
+    create_home: true
+    password_lock: "{{ true if bootstrap_admin_password_lock | bool else omit }}"
+
+- name: Install admin SSH public keys (exclusive)
+  ansible.posix.authorized_key:
+    user: "{{ bootstrap_admin_user }}"
+    key: "{{ bootstrap_admin_ssh_keys | join('\n') }}"
+    exclusive: true
+    state: present
+
+- name: Allow admin user to sudo without password
+  ansible.builtin.template:
+    src: sudoers-admin.j2
+    dest: "{{ bootstrap_sudoers_file }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Verify admin login and sudo from the controller
+  ansible.builtin.command:
+    argv:
+      - ssh
+      - -o
+      - BatchMode=yes
+      - -o
+      - ConnectTimeout=10
+      - -p
+      - "{{ ansible_port | default(22) }}"
+      - "{{ bootstrap_admin_user }}@{{ ansible_host | default(inventory_hostname) }}"
+      - sudo
+      - -n
+      - "true"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  when:
+    - bootstrap_verify_admin_login | bool
+    - not ansible_check_mode
+
+- name: Harden sshd
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-homelab-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh

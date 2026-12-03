@@ -1,0 +1,29 @@
+---
+# Variables shared by every host in the prod environment.
+# Secrets go in secrets.sops.yml next to this file, never here.
+
+# Connection: after bootstrap, Ansible connects as the admin user and uses sudo.
+ansible_user: "{{ bootstrap_admin_user }}"
+
+# --- bootstrap ---
+# User the fresh Debian 13 template accepts SSH logins for (first run only).
+bootstrap_initial_user: root
+# CHANGE_ME: admin account created on every VM.
+bootstrap_admin_user: CHANGE_ME
+# CHANGE_ME: public keys only (e.g. the content of ~/.ssh/id_ed25519.pub).
+bootstrap_admin_ssh_keys:
+  - "CHANGE_ME"
+
+# --- common ---
+# CHANGE_ME: timezone. Etc/UTC until decided.
+common_timezone: Etc/UTC
+# CHANGE_ME: DNS resolvers ([] = /etc/resolv.conf not managed).
+common_dns_servers: []
+# CHANGE_ME: local domain for /etc/hosts FQDNs ("" = hostname only).
+common_domain: ""
+# CHANGE_ME: LAN CIDR(s) allowed to reach SSH.
+common_ssh_allowed_cidrs:
+  - CHANGE_ME
+
+# Public domain, used from phase 4 (Caddy). CHANGE_ME.
+homelab_domain: example.com

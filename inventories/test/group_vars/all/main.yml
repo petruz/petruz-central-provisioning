@@ -1,0 +1,31 @@
+---
+# Variables shared by every host in the test environment.
+# Secrets go in secrets.sops.yml next to this file, never here.
+
+# Connection: after bootstrap, Ansible connects as the admin user and uses sudo.
+ansible_user: "{{ bootstrap_admin_user }}"
+
+# --- bootstrap ---
+# User the template accepts SSH logins for. On test the template already has the
+# admin user (key login, NOPASSWD sudo) and root SSH login is refused.
+bootstrap_initial_user: test
+# Admin account managed on every VM (key-only SSH, NOPASSWD sudo).
+bootstrap_admin_user: test
+# Public keys only. This list REPLACES the user's authorized_keys.
+bootstrap_admin_ssh_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOxqKHSNhri9lkvbvZc8oDmINceby3BNtc9baKNrnSEz admin"
+
+# --- common ---
+common_timezone: America/Chicago
+# Fritz!Box first (LAN names), Google as fallback.
+common_dns_servers:
+  - 192.168.15.1
+  - 8.8.8.8
+# Local domain already used in /etc/hosts on the test VMs.
+common_domain: petruz-central.it
+# LAN allowed to reach SSH.
+common_ssh_allowed_cidrs:
+  - 192.168.12.0/22
+
+# Public domain, used from phase 4 (Caddy).
+homelab_domain: petruz-central.it
