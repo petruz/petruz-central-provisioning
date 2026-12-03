@@ -15,10 +15,10 @@ repos:
   - repo: local
     hooks:
       - id: sops-encrypted
-        name: "*.sops.* files must be SOPS-encrypted"
-        language: pygrep
-        entry: '^(sops:|\s*"sops":)'
-        args: [--negate]
+        name: "*.sops.* files must be fully SOPS-encrypted"
+        language: python
+        entry: scripts/check-sops-encrypted.py
+        additional_dependencies: [pyyaml==6.0.4]
         files: '\.sops\.(ya?ml|json)$'
         exclude: '^\.sops\.yaml$'
 

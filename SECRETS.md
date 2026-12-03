@@ -1,7 +1,9 @@
 # Secrets
 
 All secrets live in this public repository **encrypted with SOPS + age**.
-Only values are encrypted; keys, structure and file names stay readable so that reviews and diffs work.
+**Every value** is encrypted; keys, structure and file names stay readable so that reviews and diffs work.
+There is deliberately no `encrypted_regex`: sops stores the rule in each file, and any variable whose
+name does not match it would be committed in plain text.
 
 ## Principles
 
@@ -45,7 +47,6 @@ age -p -o keys.txt.age ~/.config/sops/age/keys.txt
 ```yaml
 creation_rules:
   - path_regex: .*\.sops\.(ya?ml|json)$
-    encrypted_regex: ^(data|stringData|password|secret|token|key|private_key|.*_password|.*_secret|.*_token|.*_key)$
     age: >-
       age1DAILYKEYPUBLICPLACEHOLDER,
       age1RECOVERYKEYPUBLICPLACEHOLDER
@@ -72,7 +73,8 @@ Files named `*.sops.yml` inside `group_vars/` or `host_vars/` are decrypted at r
 
 | Secret                               | Used by          | Rotation notes                                  |
 |--------------------------------------|------------------|-------------------------------------------------|
-| `postgres_password_<app>`            | db, each app     | Change in SOPS, apply `db` and the app role     |
+| `postgres_password_<app>`            | db, each app     | vaultwarden, mealie, authelia, grafana, homeassistant. Change in SOPS, apply `db` and the app role |
+| `postgres_password_grafana_ha_ro`    | db, grafana      | Read-only role on the `homeassistant` database; same rotation |
 | `authelia_jwt_secret`, `authelia_session_secret`, `authelia_storage_encryption_key` | authelia | Changing the storage key needs a documented migration |
 | `authelia_users` (argon2 hashes)     | authelia         | Generate with `authelia crypto hash generate`   |
 | `caddy_origin_cert_key`              | caddy            | Cloudflare Origin CA private key; certificate itself is not secret |
@@ -90,6 +92,12 @@ Keep this table in sync with the code.
 ```bash
 sops inventories/test/group_vars/all/secrets.sops.yml          # edit interactively (decrypts in $EDITOR)
 sops set inventories/test/group_vars/all/secrets.sops.yml '["postgres_password_mealie"]' '"NEW_VALUE"'
+```
+
+Generate a random value without ever displaying it (machine-only secrets such as database passwords):
+
+```bash
+printf '"%s"' "$(openssl rand -hex 32)" | sops set --value-stdin inventories/test/group_vars/all/secrets.sops.yml '["postgres_password_mealie"]'
 ```
 
 Create a new encrypted file: write the plaintext to a temporary file **outside the repo**, then
