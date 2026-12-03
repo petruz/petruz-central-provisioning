@@ -49,7 +49,8 @@ make apply ENV=prod TAGS=db LIMIT=db CONFIRM=yes   # prod: only after the rules 
 ```
 
 `EXTRA="-e var=value"` passes extra arguments to ansible-playbook.
-`make restore ENV=test SERVICE=<name>` arrives with the backup role (phase 2).
+`make restore ENV=test SERVICE=<db> [SOURCE=restic|local]` restores one PostgreSQL database (destructive,
+see `docs/runbooks/restore-database.md`).
 Keep this list in sync with the Makefile.
 
 ## Conventions

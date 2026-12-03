@@ -80,8 +80,8 @@ Files named `*.sops.yml` inside `group_vars/` or `host_vars/` are decrypted at r
 | `caddy_origin_cert_key`              | caddy            | Cloudflare Origin CA private key; certificate itself is not secret |
 | `vaultwarden_admin_token`            | vaultwarden      | Store as argon2 hash                            |
 | `restic_password`                    | backup           | **Losing it makes backups unreadable**: it is in the break-glass kit |
-| `rclone_gdrive_config`               | backup           | OAuth token; see `BACKUP.md` for the expiry caveat |
-| `healthchecks_urls`                  | backup           | Ping URLs are semi-secret                       |
+| `rclone_gdrive_config`               | backup           | Full `rclone.conf` text with a `[gdrive]` remote (client id/secret + OAuth token); see `BACKUP.md` for the expiry caveat |
+| `healthchecks_urls`                  | postgres, backup | Ping URLs are semi-secret. Map `<host>: {postgres_dump, restic_backup, restic_prune, restic_check: <url>}` |
 | `telegram_bot_token`                 | healthchecks     | Configured in the healthchecks.io UI, kept in the kit |
 | `ssh_*` (only if private keys are needed) | bootstrap   | Prefer none: admin private keys stay on the admin PC; only public keys are in the repo |
 

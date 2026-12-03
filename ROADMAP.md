@@ -30,12 +30,15 @@ A phase is done only when its acceptance criteria pass and the docs are updated.
 
 ## Phase 2: Database VM (`db`)
 
-- [ ] Role `postgres`: Debian PostgreSQL, `listen_addresses`, `pg_hba.conf` limited to the app hosts,
+- [x] Role `postgres`: Debian PostgreSQL, `listen_addresses`, `pg_hba.conf` limited to the app hosts,
       firewall allowing 5432 only from them, basic tuning for the VM size.
-- [ ] Databases and roles driven by a variable list (vaultwarden, mealie, authelia, grafana, homeassistant),
+- [x] Databases and roles driven by a variable list (vaultwarden, mealie, authelia, grafana, homeassistant),
       passwords from SOPS; read-only role for Grafana on the HA database.
+      (HAOS client for `homeassistant` added in phase 5.)
 - [ ] Role `backup` (restic + rclone + systemd timers + healthchecks pings), first applied to `db`.
+      (Written and applied with `backup_enabled: false`; waiting for phase 0 Google Drive + healthchecks.)
 - [ ] Runbook: restore a database; **restore tested on `test`**.
+      (Runbook done; restore from the local dump tested 2026-12-03; restic restore pending.)
 
 **Done when**: a deliberately dropped database is restored from Google Drive and the healthchecks
 dashboard shows green runs; a stopped timer triggers the Telegram alert.

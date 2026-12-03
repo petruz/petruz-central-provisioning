@@ -12,14 +12,18 @@ Backups are encrypted client-side before leaving the LAN; Google Drive only sees
 - **Scheduling**: systemd timers (not cron), with `Persistent=true` so missed runs are caught up.
 - **Monitoring**: every job pings healthchecks.io (`/start`, success, `/fail`). healthchecks alerts on
   failure **and on missing pings**, and forwards to Telegram.
-- **Retention** (initial): 7 daily, 4 weekly, 6 monthly. `restic forget --prune` runs weekly.
+- **Retention** (initial): 7 daily, 4 weekly, 6 monthly. `restic forget --prune` runs weekly (Sunday 03:30).
+- **Binaries**: pinned upstream restic and rclone, verified by SHA-256 (`roles/backup/defaults/main.yml`).
+  When Renovate bumps a version, update the checksum from the release's `SHA256SUMS`.
+- **Switch**: `backup_enabled` (true by default). While false (test, until Google Drive exists) the
+  binaries, wrapper and units are installed but no credentials are deployed and the timers are stopped.
 - **Integrity**: weekly `restic check --read-data-subset=5%`.
 
 ## Scope
 
 | Host   | What is backed up                                                                 | How                                    |
 |--------|-----------------------------------------------------------------------------------|----------------------------------------|
-| `db`   | All databases: Vaultwarden, Mealie, Authelia, Grafana, Home Assistant recorder; plus roles (globals) | `pg_dump -Fc` per database into `/var/backups/postgres/`, then restic |
+| `db`   | All databases: Vaultwarden, Mealie, Authelia, Grafana, Home Assistant recorder; plus roles (globals, without passwords) | `postgres-dump.timer` (02:00): `pg_dump -Fc` per database into `/var/backups/postgres/`, then restic |
 | `apps` | `/srv/vaultwarden/` (attachments, sends, RSA keys), `/srv/mealie/`, `/srv/grafana/`; Compose files are in git | restic on the paths (stop-free; see notes) |
 | `edge` | `/srv/authelia/` (state/config), `/srv/caddy/` (data, e.g. issued state)           | restic on the paths                    |
 | `haos` | Home Assistant backups                                                            | Existing Google Drive mechanism for now; unify later |
@@ -73,7 +77,8 @@ sudo -u postgres pg_restore -d vaultwarden --no-owner --role=vaultwarden /tmp/re
 cd /opt/vaultwarden && docker compose start
 ```
 
-A `make restore ENV=<env> SERVICE=<name>` target wraps these steps once the roles exist.
+`make restore ENV=<env> SERVICE=<db> [SOURCE=restic|local]` wraps steps 2-3 (see
+`docs/runbooks/restore-database.md`); stop and start the app yourself.
 
 ### Restore service files (example: Mealie data on `apps`)
 

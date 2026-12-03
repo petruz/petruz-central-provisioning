@@ -64,6 +64,7 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
 .
 ├── CLAUDE.md  ARCHITECTURE.md  SECRETS.md  BACKUP.md  ROADMAP.md
 ├── Makefile  mise.toml  .sops.yaml  .pre-commit-config.yaml  renovate.json
+├── scripts/check-sops-encrypted.py
 ├── ansible.cfg  requirements.yml  requirements.txt  .gitleaks.toml  .yamllint  .ansible-lint
 ├── inventories/
 │   ├── test/{hosts.yml, group_vars/, host_vars/}
@@ -109,6 +110,12 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 11 | nftables (not ufw), only the `inet homelab` table is managed | Debian default; replacing one table keeps Docker's rules intact |
 | 12 | Bootstrap as `bootstrap_initial_user` (root or an existing sudo user), then an admin user with key-only SSH and NOPASSWD sudo; root SSH login disabled; local password kept | Works with either template; the password is only the Proxmox console fallback |
 | 13 | unattended-upgrades: security origin only, no automatic reboot | Predictable changes; reboots are done by hand |
+| 14 | SOPS encrypts every value (no `encrypted_regex`); a pre-commit hook rejects any plaintext value | A name-based regex silently left `postgres_password_<app>` & co. in clear text |
+| 15 | `community.postgresql` collection for roles, databases and grants; `pg_hba.conf` is a template | Idempotent SQL objects; the full access list is reviewable in one file |
+| 16 | `pg_hba`: one line per app (own database + role, from its client host), scram-sha-256; firewall opens 5432 to those hosts only | Least privilege; `hostssl` is a possible later hardening |
+| 17 | Dumps belong to the `postgres` role (02:00, `pg_dump -Fc` + globals without passwords); `backup` only ships paths | A dump never depends on restic being configured; roles/passwords come from SOPS |
+| 18 | restic and rclone as pinned upstream binaries with SHA-256 checksums in the role | Debian ships restic 0.18 / rclone 1.60; same restic version as the admin PC |
+| 19 | `hc-run` wrapper (common role) pings healthchecks.io start/exit-code with the log tail; `healthchecks_required` is true in prod | One monitoring path for every job; missing URLs fail the run in prod |
 
 ## Open questions
 
