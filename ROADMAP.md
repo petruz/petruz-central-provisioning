@@ -49,13 +49,21 @@ while the other checks stayed up (2026-12-04).
 
 ## Phase 3: Applications VM (`apps`)
 
-- [ ] Role `docker` (Docker CE from the official repo, Compose plugin, log rotation).
-- [ ] Roles `vaultwarden`, `mealie`, `grafana` as Compose stacks under `/opt/<service>/`, data in `/srv/<service>/`,
+- [x] Role `docker` (Docker CE from the official repo, Compose plugin, log rotation).
+      (Docker 29.10.1 pinned and held; published ports filtered by the `forward` chain, LAN only on `test`.)
+- [x] Roles `vaultwarden`, `mealie`, `grafana` as Compose stacks under `/opt/<service>/`, data in `/srv/<service>/`,
       all using PostgreSQL on `db`. Pinned image tags.
-- [ ] Backup role extended to `apps`.
-- [ ] Restore test for file data and one app end to end.
+      (Applied to `test` on 2026-12-04; second run `changed=0`.)
+- [x] Backup role extended to `apps`.
+      (`restic-apps`, first snapshots 2026-12-04; Grafana plugins and Vaultwarden icon cache excluded.)
+- [x] Restore test for file data and one app end to end.
+      (Mealie database + `/srv/mealie` restored from Google Drive, 2026-12-04, `docs/runbooks/restore-app.md`.)
 
 **Done when**: apps work on `test` over the LAN, survive `docker compose down/up`, and restore from backup.
+
+Verified on `test` (2026-12-04): all three stacks healthy and reachable from the LAN (Vaultwarden through an
+SSH tunnel, as the web vault needs HTTPS or localhost); `docker compose down/up` kept a Mealie recipe with
+its image and Vaultwarden's RSA key; Mealie restored end to end from Google Drive.
 
 ## Phase 4: Edge VM (`edge`)
 

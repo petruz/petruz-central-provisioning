@@ -117,6 +117,10 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 18 | restic and rclone as pinned upstream binaries with SHA-256 checksums in the role | Debian ships restic 0.18 / rclone 1.60; same restic version as the admin PC |
 | 19 | `hc-run` wrapper (common role) pings healthchecks.io start/exit-code with the log tail; `healthchecks_required` is true in prod | One monitoring path for every job; missing URLs fail the run in prod |
 | 20 | Own Google OAuth client (Desktop app, `drive.file`, consent screen in production); Ansible manages an rclone seed config and leaves the token-refreshed working copy alone | No shared rate limit, no 7-day token expiry, idempotent applies |
+| 21 | Docker CE from download.docker.com, exact package versions pinned and held (`apt-mark hold`); json-file logs rotated at 10 MB x 3 | Debian's docker.io lags; holds stop `apt upgrade` from changing Docker behind Ansible's back. Renovate cannot track this apt repo: bump `docker_version` by hand |
+| 22 | Published container ports filtered in a `forward` chain of `inet homelab`: new DNAT connections only from `common_published_ports_allowed_cidrs` | Docker's DNAT bypasses the input chain; a drop in our chain wins over Docker's accept and survives Docker restarts. Test: LAN in phase 3, edge only from phase 4 |
+| 23 | One role per app, Compose file as a template with the image tag written literally; config and secrets in `/opt/<app>/app.env` (0600), data in `/srv/<app>/` | Renovate's docker-compose manager reads the tag directly; one place per app to look at |
+| 24 | Grafana runs with `GF_PLUGINS_PREINSTALL_DISABLED`; `/srv/grafana/plugins` and Vaultwarden's `icon_cache` are not backed up | Grafana 13 pre-installs ~380 MB of unused app plugins; both directories are re-creatable |
 
 ## Open questions
 
@@ -127,3 +131,4 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 - Exact VM sizing (CPU/RAM/disk) for `test` and `prod`.
 - IP plan and domain names. `test` is set (`192.168.13.100-102`, LAN `192.168.12.0/22`, local domain
   and public domain `petruz-central.it`); all of `prod` is still `CHANGE_ME`.
+  App hostnames: `vault.`, `recipes.`, `grafana.` + `homelab_domain` (served by Caddy from phase 4).
