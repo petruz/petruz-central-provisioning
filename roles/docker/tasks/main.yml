@@ -1,0 +1,72 @@
+---
+- name: Remove conflicting Debian container packages
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose, docker-doc, podman-docker, containerd, runc]
+    state: absent
+
+- name: Create the apt keyring directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the Docker repository signing key
+  ansible.builtin.get_url:
+    url: "{{ docker_repo_gpg_url }}"
+    dest: /etc/apt/keyrings/docker.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add the Docker apt repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: [deb]
+    uris: ["{{ docker_repo_url }}"]
+    suites: ["{{ ansible_facts['distribution_release'] }}"]
+    components: [stable]
+    architectures: [amd64]
+    signed_by: /etc/apt/keyrings/docker.asc
+  register: docker_repo
+
+# Held packages are never upgraded by `apt upgrade`; only a version bump here changes them.
+- name: Install pinned Docker packages
+  ansible.builtin.apt:
+    name:
+      - "docker-ce={{ docker_version }}"
+      - "docker-ce-cli={{ docker_version }}"
+      - "containerd.io={{ docker_containerd_version }}"
+      - "docker-compose-plugin={{ docker_compose_version }}"
+      - python3-yaml
+    state: present
+    allow_change_held_packages: true
+    allow_downgrade: true
+    # A new repository needs a fresh cache, whatever its age.
+    update_cache: true
+    cache_valid_time: "{{ 0 if docker_repo is changed else 3600 }}"
+
+- name: Hold Docker packages at the pinned version
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
+
+- name: Configure the Docker daemon
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart docker
+
+- name: Enable Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Apply daemon changes before starting stacks
+  ansible.builtin.meta: flush_handlers

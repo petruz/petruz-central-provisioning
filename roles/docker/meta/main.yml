@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: petruz
+  description: Docker CE and the Compose plugin from the official repository, pinned, with log rotation.
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []
