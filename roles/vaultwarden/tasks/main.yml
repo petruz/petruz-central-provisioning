@@ -20,6 +20,7 @@
   loop:
     - "{{ vaultwarden_project_dir }}"
     - "{{ vaultwarden_data_dir }}"
+  register: vaultwarden_dirs
 
 - name: Write Vaultwarden environment
   ansible.builtin.template:
@@ -39,7 +40,8 @@
     group: root
     mode: "0644"
 
-# Make sure a changed environment file always recreates the container.
+# Make sure a changed environment file always recreates the container. In check mode
+# a first deploy is skipped: the project directory does not exist yet.
 - name: Start Vaultwarden
   community.docker.docker_compose_v2:
     project_src: "{{ vaultwarden_project_dir }}"
@@ -47,3 +49,4 @@
     recreate: "{{ 'always' if vaultwarden_env is changed else 'auto' }}"
     wait: true
     wait_timeout: 180
+  when: not (ansible_check_mode and vaultwarden_dirs is changed)
