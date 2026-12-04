@@ -7,13 +7,15 @@
     quiet: true
   no_log: true
 
+# The project directory only holds the compose file (app.env is 0600), so admins can
+# `cd /opt/mealie && sudo docker compose ...`; the data directory stays private.
 - name: Create the Mealie project directory
   ansible.builtin.file:
     path: "{{ mealie_project_dir }}"
     state: directory
     owner: root
     group: root
-    mode: "0700"
+    mode: "0755"
   register: mealie_project
 
 - name: Create the Mealie data directory

@@ -10,17 +10,24 @@
     quiet: true
   no_log: true
 
-- name: Create Vaultwarden directories
+# The project directory only holds the compose file (app.env is 0600), so admins can
+# `cd /opt/vaultwarden && sudo docker compose ...`; the data directory stays private.
+- name: Create the Vaultwarden project directory
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: "{{ vaultwarden_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  register: vaultwarden_project
+
+- name: Create the Vaultwarden data directory
+  ansible.builtin.file:
+    path: "{{ vaultwarden_data_dir }}"
     state: directory
     owner: root
     group: root
     mode: "0700"
-  loop:
-    - "{{ vaultwarden_project_dir }}"
-    - "{{ vaultwarden_data_dir }}"
-  register: vaultwarden_dirs
 
 - name: Write Vaultwarden environment
   ansible.builtin.template:
@@ -49,4 +56,4 @@
     recreate: "{{ 'always' if vaultwarden_env is changed else 'auto' }}"
     wait: true
     wait_timeout: 180
-  when: not (ansible_check_mode and vaultwarden_dirs is changed)
+  when: not (ansible_check_mode and vaultwarden_project is changed)

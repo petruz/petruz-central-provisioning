@@ -11,13 +11,15 @@
     quiet: true
   no_log: true
 
+# The project directory only holds the compose file (app.env is 0600), so admins can
+# `cd /opt/grafana && sudo docker compose ...`; the data directory stays private.
 - name: Create the Grafana project directory
   ansible.builtin.file:
     path: "{{ grafana_project_dir }}"
     state: directory
     owner: root
     group: root
-    mode: "0700"
+    mode: "0755"
   register: grafana_project
 
 - name: Create the Grafana data directory
