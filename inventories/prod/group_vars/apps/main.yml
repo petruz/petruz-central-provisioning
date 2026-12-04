@@ -13,3 +13,5 @@ backup_paths:
 backup_excludes:
   # Website icons, re-downloaded on demand.
   - /srv/vaultwarden/icon_cache
+  # Plugins are reinstalled by Grafana; none are pre-installed (GF_PLUGINS_PREINSTALL_DISABLED).
+  - /srv/grafana/plugins
