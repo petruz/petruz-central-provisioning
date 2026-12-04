@@ -43,6 +43,10 @@ A phase is done only when its acceptance criteria pass and the docs are updated.
 **Done when**: a deliberately dropped database is restored from Google Drive and the healthchecks
 dashboard shows green runs; a stopped timer triggers the Telegram alert.
 
+Verified on `test`: `mealie` dropped and restored from Google Drive (2026-12-03); all checks green;
+`restic-backup.timer` stopped on 2026-12-03, Telegram "restic_backup is DOWN" alert at 03:30 the next night
+while the other checks stayed up (2026-12-04).
+
 ## Phase 3: Applications VM (`apps`)
 
 - [ ] Role `docker` (Docker CE from the official repo, Compose plugin, log rotation).
