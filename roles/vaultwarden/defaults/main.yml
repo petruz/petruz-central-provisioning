@@ -1,0 +1,21 @@
+---
+# Compose project in /opt/vaultwarden, data (attachments, sends, RSA keys) in /srv/vaultwarden.
+vaultwarden_project_dir: /opt/vaultwarden
+vaultwarden_data_dir: /srv/vaultwarden
+# Host port published for the web vault (container port 80).
+vaultwarden_port: 8080
+# Public URL (DOMAIN): used for links, WebAuthn and the admin panel. Caddy serves it from phase 4.
+vaultwarden_domain: "https://vault.{{ homelab_domain }}"
+vaultwarden_timezone: "{{ common_timezone | default('Etc/UTC') }}"
+
+# Accounts: no open signups; invite users from /admin (no SMTP needed for invitations).
+vaultwarden_signups_allowed: false
+vaultwarden_invitations_allowed: true
+# Secret (SOPS): vaultwarden_admin_token, an argon2 PHC string ($argon2id$...).
+
+# Central PostgreSQL on db: database and role "vaultwarden", password postgres_password_vaultwarden.
+vaultwarden_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"
+vaultwarden_db_port: 5432
+vaultwarden_db_name: vaultwarden
+vaultwarden_db_user: vaultwarden
+vaultwarden_db_password: "{{ postgres_password_vaultwarden }}"

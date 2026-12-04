@@ -1,0 +1,21 @@
+---
+# Compose project in /opt/mealie, data (recipe images, backups) in /srv/mealie.
+mealie_project_dir: /opt/mealie
+mealie_data_dir: /srv/mealie
+# The container entrypoint chowns the data directory to this user (PUID/PGID).
+mealie_uid: 911
+mealie_gid: 911
+# Host port published for the web UI (container port 9000).
+mealie_port: 9000
+# Public URL (BASE_URL), used in links and e-mails. Caddy serves it from phase 4.
+mealie_base_url: "https://recipes.{{ homelab_domain }}"
+mealie_timezone: "{{ common_timezone | default('Etc/UTC') }}"
+# Users are created by the admin (the default admin account must be changed at first login).
+mealie_allow_signup: false
+
+# Central PostgreSQL on db: database and role "mealie", password postgres_password_mealie.
+mealie_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"
+mealie_db_port: 5432
+mealie_db_name: mealie
+mealie_db_user: mealie
+mealie_db_password: "{{ postgres_password_mealie }}"

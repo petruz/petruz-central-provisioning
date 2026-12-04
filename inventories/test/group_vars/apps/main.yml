@@ -1,0 +1,16 @@
+---
+# --- common ---
+# Published container ports (Vaultwarden 8080, Mealie 9000, Grafana 3000).
+# Phase 3: the whole LAN, for testing. Phase 4 narrows this to the edge VM.
+common_published_ports_allowed_cidrs:
+  - 192.168.12.0/22
+
+# --- backup ---
+backup_wrapper_name: restic-apps
+backup_paths:
+  - /srv/vaultwarden
+  - /srv/mealie
+  - /srv/grafana
+backup_excludes:
+  # Website icons, re-downloaded on demand.
+  - /srv/vaultwarden/icon_cache

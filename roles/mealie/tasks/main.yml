@@ -1,0 +1,51 @@
+---
+- name: Validate Mealie variables
+  ansible.builtin.assert:
+    that:
+      - mealie_db_password | length >= 16
+    fail_msg: Set postgres_password_mealie in SOPS.
+    quiet: true
+  no_log: true
+
+- name: Create the Mealie project directory
+  ansible.builtin.file:
+    path: "{{ mealie_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Create the Mealie data directory
+  ansible.builtin.file:
+    path: "{{ mealie_data_dir }}"
+    state: directory
+    owner: "{{ mealie_uid }}"
+    group: "{{ mealie_gid }}"
+    mode: "0700"
+
+- name: Write Mealie environment
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: "{{ mealie_project_dir }}/app.env"
+    owner: root
+    group: root
+    mode: "0600"
+  register: mealie_env
+  no_log: true
+
+- name: Write Mealie compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ mealie_project_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# Make sure a changed environment file always recreates the container.
+- name: Start Mealie
+  community.docker.docker_compose_v2:
+    project_src: "{{ mealie_project_dir }}"
+    state: present
+    recreate: "{{ 'always' if mealie_env is changed else 'auto' }}"
+    wait: true
+    wait_timeout: 300

@@ -1,0 +1,49 @@
+---
+- name: Validate Vaultwarden variables
+  ansible.builtin.assert:
+    that:
+      - vaultwarden_db_password | length >= 16
+      - vaultwarden_admin_token is defined and vaultwarden_admin_token is match('\$argon2id\$')
+    fail_msg: >-
+      Set postgres_password_vaultwarden and vaultwarden_admin_token (an argon2id PHC string,
+      see SECRETS.md) in SOPS.
+    quiet: true
+  no_log: true
+
+- name: Create Vaultwarden directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ vaultwarden_project_dir }}"
+    - "{{ vaultwarden_data_dir }}"
+
+- name: Write Vaultwarden environment
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: "{{ vaultwarden_project_dir }}/app.env"
+    owner: root
+    group: root
+    mode: "0600"
+  register: vaultwarden_env
+  no_log: true
+
+- name: Write Vaultwarden compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ vaultwarden_project_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# Make sure a changed environment file always recreates the container.
+- name: Start Vaultwarden
+  community.docker.docker_compose_v2:
+    project_src: "{{ vaultwarden_project_dir }}"
+    state: present
+    recreate: "{{ 'always' if vaultwarden_env is changed else 'auto' }}"
+    wait: true
+    wait_timeout: 180

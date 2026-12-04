@@ -1,0 +1,18 @@
+---
+# {{ ansible_managed }}
+name: vaultwarden
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5
+    restart: unless-stopped
+    env_file: app.env
+    ports:
+      - "{{ vaultwarden_port }}:80"
+    volumes:
+      - "{{ vaultwarden_data_dir }}:/data"
+    healthcheck:
+      test: ["CMD", "/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s

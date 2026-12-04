@@ -16,3 +16,18 @@
       tags: [postgres]
     - role: backup
       tags: [backup]
+
+- name: Applications VM
+  hosts: apps
+  become: true
+  roles:
+    - role: docker
+      tags: [docker]
+    - role: vaultwarden
+      tags: [vaultwarden]
+    - role: mealie
+      tags: [mealie]
+    - role: grafana
+      tags: [grafana]
+    - role: backup
+      tags: [backup]
