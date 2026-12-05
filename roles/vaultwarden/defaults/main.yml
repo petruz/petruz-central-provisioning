@@ -4,8 +4,8 @@ vaultwarden_project_dir: /opt/vaultwarden
 vaultwarden_data_dir: /srv/vaultwarden
 # Host port published for the web vault (container port 80).
 vaultwarden_port: 8080
-# Public URL (DOMAIN): used for links, WebAuthn and the admin panel. Caddy serves it from phase 4.
-vaultwarden_domain: "https://vault.{{ homelab_domain }}"
+# Public URL (DOMAIN): used for links, WebAuthn and the admin panel. Served by Caddy on edge.
+vaultwarden_domain: "{{ homelab_public_urls.vaultwarden }}"
 vaultwarden_timezone: "{{ common_timezone | default('Etc/UTC') }}"
 
 # Accounts: no open signups; invite users from /admin (no SMTP needed for invitations).

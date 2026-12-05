@@ -7,8 +7,8 @@ grafana_data_dir: /srv/grafana
 grafana_uid: 472
 # Host port published for the web UI (container port 3000).
 grafana_port: 3000
-# Public URL (root_url). Caddy serves it from phase 4.
-grafana_root_url: "https://grafana.{{ homelab_domain }}"
+# Public URL (root_url). Served by Caddy on edge.
+grafana_root_url: "{{ homelab_public_urls.grafana }}"
 grafana_timezone: "{{ common_timezone | default('Etc/UTC') }}"
 grafana_admin_user: admin
 # Secrets (SOPS): grafana_admin_password (only applied when the database is first
