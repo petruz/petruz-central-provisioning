@@ -27,7 +27,7 @@ Backups are encrypted client-side before leaving the LAN; Google Drive only sees
 | Host   | What is backed up                                                                 | How                                    |
 |--------|-----------------------------------------------------------------------------------|----------------------------------------|
 | `db`   | All databases: Vaultwarden, Mealie, Authelia, Grafana, Home Assistant recorder; plus roles (globals, without passwords) | `postgres-dump.timer` (02:00): `pg_dump -Fc` per database into `/var/backups/postgres/`, then restic |
-| `apps` | `/srv/vaultwarden/` (attachments, sends, RSA keys), `/srv/mealie/`, `/srv/grafana/`; Compose files are in git | restic on the paths (stop-free; see notes) |
+| `apps` | `/srv/vaultwarden/` (attachments, sends, RSA keys; not `icon_cache`), `/srv/mealie/`, `/srv/grafana/` (not `plugins`); Compose files are in git | restic on the paths at 02:30, stop-free (the databases are on `db`); helper `restic-apps` |
 | `edge` | `/srv/authelia/` (state/config), `/srv/caddy/` (data, e.g. issued state)           | restic on the paths                    |
 | `haos` | Home Assistant backups                                                            | Existing Google Drive mechanism for now; unify later |
 
@@ -72,7 +72,7 @@ sudo restic-<host> snapshots
 
 ```bash
 # 1. Stop the app that uses the database
-cd /opt/vaultwarden && docker compose stop            # on apps
+cd /opt/vaultwarden && sudo docker compose stop       # on apps
 
 # 2. On db: fetch the dump of the chosen snapshot
 sudo restic-db restore latest --target /tmp/restore --include /var/backups/postgres/vaultwarden.dump
@@ -83,7 +83,7 @@ sudo -u postgres createdb -O vaultwarden vaultwarden
 sudo -u postgres pg_restore -d vaultwarden --no-owner --role=vaultwarden /tmp/restore/var/backups/postgres/vaultwarden.dump
 
 # 4. Start the app and verify login and data
-cd /opt/vaultwarden && docker compose start
+cd /opt/vaultwarden && sudo docker compose start
 ```
 
 `make restore ENV=<env> SERVICE=<db> [SOURCE=restic|local]` wraps steps 2-3 (see
@@ -92,10 +92,14 @@ cd /opt/vaultwarden && docker compose start
 ### Restore service files (example: Mealie data on `apps`)
 
 ```bash
-cd /opt/mealie && docker compose stop
+cd /opt/mealie && sudo docker compose stop
+sudo mv /srv/mealie /srv/mealie.old-$(date +%F)       # delete once the app is verified
 sudo restic-apps restore latest --target / --include /srv/mealie
-cd /opt/mealie && docker compose start
+cd /opt/mealie && sudo docker compose start
 ```
+
+restic restores ownership and permissions (Mealie runs as UID 911, Grafana as 472).
+Database and files together: `docs/runbooks/restore-app.md` (tested on `test`).
 
 ### Full rebuild of one VM (RTO target: under 1 hour)
 

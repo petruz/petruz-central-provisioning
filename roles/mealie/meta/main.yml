@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: petruz
+  description: Mealie as a Compose stack, data in /srv/mealie, database on the central PostgreSQL.
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

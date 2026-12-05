@@ -38,3 +38,6 @@ common_ssh_port: 22
 # Extra input-chain rules added by later roles/inventories, one nft statement per item,
 # e.g. 'ip saddr 192.168.13.102 tcp dport 5432 accept'.
 common_nftables_extra_input_rules: []
+# Sources allowed to reach ports published by Docker containers (IPv4 or IPv6 CIDRs).
+# Empty = no published port is reachable from other hosts (localhost still works).
+common_published_ports_allowed_cidrs: []

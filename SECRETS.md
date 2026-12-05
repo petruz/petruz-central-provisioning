@@ -78,10 +78,12 @@ Files named `*.sops.yml` inside `group_vars/` or `host_vars/` are decrypted at r
 | `authelia_jwt_secret`, `authelia_session_secret`, `authelia_storage_encryption_key` | authelia | Changing the storage key needs a documented migration |
 | `authelia_users` (argon2 hashes)     | authelia         | Generate with `authelia crypto hash generate`   |
 | `caddy_origin_cert_key`              | caddy            | Cloudflare Origin CA private key; certificate itself is not secret |
-| `vaultwarden_admin_token`            | vaultwarden      | Store as argon2 hash                            |
+| `vaultwarden_admin_token`            | vaultwarden      | argon2id PHC string (`$argon2id$...`) of the `/admin` token, set by the human: `sudo docker run --rm -it vaultwarden/server:<tag> /vaultwarden hash --preset owasp` on `apps`, keep only the part inside the quotes. Rotate: new hash, apply `TAGS=vaultwarden` |
+| `grafana_admin_password`             | grafana          | Set by the human. Only applied when the `grafana` database is first initialised; later changes: `sudo docker exec -it grafana-grafana-1 grafana cli admin reset-admin-password` |
+| `grafana_secret_key`                 | grafana          | Random (generated with `openssl rand`). Encrypts data source credentials stored in the database: do not change without re-entering them |
 | `restic_password`                    | backup           | **Losing it makes backups unreadable**: it is in the break-glass kit |
 | `rclone_gdrive_config`               | backup           | Full `rclone.conf` text with a `[gdrive]` remote (client id/secret + OAuth token); see `BACKUP.md` for the expiry caveat and the seed/working copy |
-| `healthchecks_urls`                  | postgres, backup | Ping URLs are semi-secret. Map `<host>: {postgres_dump, restic_backup, restic_prune, restic_check: <url>}` |
+| `healthchecks_urls`                  | postgres, backup | Ping URLs are semi-secret. Map `<host>: {postgres_dump, restic_backup, restic_prune, restic_check: <url>}` (`postgres_dump` only on `db`) |
 | `telegram_bot_token`                 | healthchecks     | Configured in the healthchecks.io UI, kept in the kit |
 | `ssh_*` (only if private keys are needed) | bootstrap   | Prefer none: admin private keys stay on the admin PC; only public keys are in the repo |
 

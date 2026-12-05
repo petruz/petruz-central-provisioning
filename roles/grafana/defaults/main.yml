@@ -1,0 +1,23 @@
+---
+# Compose project in /opt/grafana, data (plugins, local state) in /srv/grafana.
+# Dashboards, users and settings live in the central PostgreSQL.
+grafana_project_dir: /opt/grafana
+grafana_data_dir: /srv/grafana
+# The image runs as this UID; it must own the data directory.
+grafana_uid: 472
+# Host port published for the web UI (container port 3000).
+grafana_port: 3000
+# Public URL (root_url). Caddy serves it from phase 4.
+grafana_root_url: "https://grafana.{{ homelab_domain }}"
+grafana_timezone: "{{ common_timezone | default('Etc/UTC') }}"
+grafana_admin_user: admin
+# Secrets (SOPS): grafana_admin_password (only applied when the database is first
+# initialised), grafana_secret_key (encrypts data source credentials; never change it
+# without a migration).
+
+# Central PostgreSQL on db: database and role "grafana", password postgres_password_grafana.
+grafana_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"
+grafana_db_port: 5432
+grafana_db_name: grafana
+grafana_db_user: grafana
+grafana_db_password: "{{ postgres_password_grafana }}"

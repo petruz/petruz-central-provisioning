@@ -14,7 +14,8 @@ Every change is tested on a `test` Proxmox host first, then applied to `prod`.
 |-------|---------------------------------------------------------------|------------------------|
 | 1     | Foundation: tooling, SOPS, inventories, `bootstrap` + `common` | Done                   |
 | 2     | Database VM: PostgreSQL, dumps, restic backups, restore       | Done on `test`         |
-| 3–6   | Applications, edge (Caddy + Authelia), Home Assistant, prod   | Planned (`ROADMAP.md`) |
+| 3     | Applications VM: Docker, Vaultwarden, Mealie, Grafana, backups | Done on `test`         |
+| 4–6   | Edge (Caddy + Authelia), Home Assistant, prod                 | Planned (`ROADMAP.md`) |
 
 ## Topology
 
@@ -36,12 +37,13 @@ Traffic flows Cloudflare → `edge` → `apps` / `haos`. Every application uses 
 | OS            | Debian 13 only                                                             |
 | Secrets       | SOPS + age (two recipients: daily key and offline recovery key), `community.sops` vars plugin |
 | Database      | PostgreSQL 17 (Debian package), `community.postgresql`                     |
+| Containers    | Docker CE + Compose plugin (official repo, pinned and held), `community.docker` |
 | Firewall      | nftables, one `inet homelab` table, inbound traffic dropped by default     |
 | Backups       | restic + rclone to Google Drive, scheduled with systemd timers             |
 | Monitoring    | healthchecks.io (dead-man switch) with alerts to Telegram                  |
 | Tool versions | `mise` (python, sops, age, restic, gitleaks) + `requirements.txt` (Ansible, linters) |
 | Quality       | pre-commit: ansible-lint, yamllint, gitleaks, a check that every `*.sops.*` file is fully encrypted |
-| Updates       | Renovate (collections, pre-commit hooks, pinned binaries)                  |
+| Updates       | Renovate (collections, pre-commit hooks, pinned binaries, image tags in Compose templates) |
 | Entry point   | `Makefile`                                                                 |
 
 ## Repository layout
@@ -54,7 +56,8 @@ inventories/<env>/group_vars/                 all environment-specific values (+
 playbooks/bootstrap.yml                       first run on a fresh VM
 playbooks/site.yml                            everything else
 playbooks/restore.yml                         restore one PostgreSQL database
-roles/bootstrap, common, postgres, backup     roles implemented so far
+roles/bootstrap, common, postgres, backup     base, database and backup roles
+roles/docker, vaultwarden, mealie, grafana    applications VM
 docs/runbooks/                                tested, copy-pasteable procedures
 scripts/                                      pre-commit helpers
 ```
@@ -165,6 +168,32 @@ To add a database:
 2. Set its password with `sops set`.
 3. Run `make apply ENV=test`.
 
+## Applications VM (`apps`)
+
+The `docker` role installs Docker CE and the Compose plugin at the versions pinned in
+`roles/docker/defaults/main.yml` and holds them, so `apt upgrade` never changes them. Container logs
+rotate at 10 MB x 3. To upgrade Docker, change the versions (`apt-cache madison docker-ce` on the host),
+apply on `test`, then on `prod`.
+
+Each app is a Compose stack: `/opt/<app>/compose.yml` plus `/opt/<app>/app.env` (settings and secrets,
+mode 0600), data in `/srv/<app>/`, database on `db`. Image tags are written in the Compose templates,
+where Renovate updates them.
+
+| App         | Image                                  | Port | Public URL (from phase 4)                | Secrets in SOPS |
+|-------------|----------------------------------------|------|------------------------------------------|-----------------|
+| Vaultwarden | `vaultwarden/server`                   | 8080 | `https://vault.<homelab_domain>`         | `postgres_password_vaultwarden`, `vaultwarden_admin_token` (argon2 hash) |
+| Mealie      | `ghcr.io/mealie-recipes/mealie`        | 9000 | `https://recipes.<homelab_domain>`       | `postgres_password_mealie` |
+| Grafana     | `grafana/grafana`                      | 3000 | `https://grafana.<homelab_domain>`       | `postgres_password_grafana`, `grafana_admin_password`, `grafana_secret_key` |
+
+- **Firewall**: Docker publishes ports through NAT, which bypasses the input chain. A `forward` chain in
+  the `inet homelab` table drops new connections to published ports unless they come from
+  `common_published_ports_allowed_cidrs` (the LAN on `test` for now, the `edge` VM from phase 4).
+- **Accounts**: no open signups. Vaultwarden users are invited from `/admin`. Mealie starts with a default
+  admin (`changeme@example.com` / `MyPassword`): change it at first login.
+- **Vaultwarden over plain HTTP**: the web vault only works on HTTPS or `localhost`. Until Caddy is in
+  place, use a tunnel: `ssh -L 8080:localhost:8080 <admin>@<apps host>`, then open `http://localhost:8080`.
+- **Manage a stack**: `cd /opt/<app> && sudo docker compose ps|logs|restart`.
+
 ## Backups
 
 The `backup` role installs pinned, checksum-verified restic and rclone binaries.
@@ -181,8 +210,8 @@ The `backup` role installs pinned, checksum-verified restic and rclone binaries.
 
 - **Monitoring**: every job pings healthchecks.io at start, on success and on failure. A missed run raises
   an alert too.
-- **Admin command**: on `db`, `sudo restic-db <command>` runs restic with the right configuration, for
-  example `sudo restic-db snapshots`.
+- **Admin command**: `sudo restic-db <command>` on `db` and `sudo restic-apps <command>` on `apps` run
+  restic with the right configuration, for example `sudo restic-db snapshots`.
 
 ### One-time setup (per environment)
 
@@ -207,7 +236,8 @@ The `backup` role installs pinned, checksum-verified restic and rclone binaries.
    ```
 
 3. **healthchecks.io**:
-   - Create one check per job: `postgres_dump`, `restic_backup`, `restic_prune`, `restic_check`.
+   - Create one check per host and job: `postgres_dump` (on `db` only), `restic_backup`, `restic_prune`,
+     `restic_check`.
    - Give each a cron schedule in the **host's time zone**, and connect Telegram.
    - Store the ping URLs in the `healthchecks_urls` secret:
      `{"<host>": {"postgres_dump": "https://hc-ping.com/<uuid>", ...}}`.
@@ -227,6 +257,8 @@ make restore ENV=test SERVICE=mealie SOURCE=local    # from the dump on the host
 
 Prod also needs `CONFIRM=yes`. Stop the application first; full procedure in
 [docs/runbooks/restore-database.md](docs/runbooks/restore-database.md).
+To restore an app's database and its files together, follow
+[docs/runbooks/restore-app.md](docs/runbooks/restore-app.md).
 Every rehearsal is logged in [docs/runbooks/restore-tests.md](docs/runbooks/restore-tests.md).
 
 ## Everyday commands

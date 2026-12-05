@@ -1,0 +1,17 @@
+---
+# --- common ---
+# CHANGE_ME: sources allowed to reach the published container ports (the edge VM in prod).
+common_published_ports_allowed_cidrs:
+  - CHANGE_ME
+
+# --- backup ---
+backup_wrapper_name: restic-apps
+backup_paths:
+  - /srv/vaultwarden
+  - /srv/mealie
+  - /srv/grafana
+backup_excludes:
+  # Website icons, re-downloaded on demand.
+  - /srv/vaultwarden/icon_cache
+  # Plugins are reinstalled by Grafana; none are pre-installed (GF_PLUGINS_PREINSTALL_DISABLED).
+  - /srv/grafana/plugins

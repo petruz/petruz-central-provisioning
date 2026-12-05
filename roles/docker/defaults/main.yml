@@ -1,0 +1,17 @@
+---
+# Docker CE from download.docker.com (Debian repository for this release).
+docker_repo_url: https://download.docker.com/linux/debian
+docker_repo_gpg_url: "{{ docker_repo_url }}/gpg"
+
+# Pinned package versions (apt version strings from the Docker repository). Renovate
+# cannot track this repository: bump by hand, validate on test, then promote.
+# List versions on a host with `apt-cache madison docker-ce`.
+docker_version: "5:29.10.1-1~debian.13~trixie"
+docker_containerd_version: "2.4.2-4~debian.13~trixie"
+docker_compose_version: "5.8.1-1~debian.13~trixie"
+
+# Container log rotation (json-file driver): per container, at most max_file x max_size.
+docker_log_max_size: 10m
+docker_log_max_file: 3
+# Keep containers running while dockerd restarts (e.g. a daemon.json change).
+docker_live_restore: true

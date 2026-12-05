@@ -4,6 +4,8 @@
 # (e.g. Docker in phase 3) survive a reload.
 {% set v4 = common_ssh_allowed_cidrs | reject('search', ':') | list %}
 {% set v6 = common_ssh_allowed_cidrs | select('search', ':') | list %}
+{% set fwd4 = common_published_ports_allowed_cidrs | reject('search', ':') | list %}
+{% set fwd6 = common_published_ports_allowed_cidrs | select('search', ':') | list %}
 
 table inet homelab
 delete table inet homelab
@@ -26,6 +28,21 @@ table inet homelab {
 {% for rule in common_nftables_extra_input_rules %}
         {{ rule }}
 {% endfor %}
+    }
+
+    # Docker publishes ports with DNAT, so that traffic is forwarded and never reaches
+    # the input chain. New DNAT connections are dropped unless they come from
+    # common_published_ports_allowed_cidrs; a drop here wins over Docker's own accept.
+    chain forward {
+        type filter hook forward priority filter; policy accept;
+
+{% if fwd4 %}
+        ct state new ct status dnat ip saddr { {{ fwd4 | join(', ') }} } accept
+{% endif %}
+{% if fwd6 %}
+        ct state new ct status dnat ip6 saddr { {{ fwd6 | join(', ') }} } accept
+{% endif %}
+        ct state new ct status dnat drop
     }
 
     chain output {
