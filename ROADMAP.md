@@ -64,6 +64,8 @@ while the other checks stayed up (2026-12-04).
 Verified on `test` (2026-12-04): all three stacks healthy and reachable from the LAN (Vaultwarden through an
 SSH tunnel, as the web vault needs HTTPS or localhost); `docker compose down/up` kept a Mealie recipe with
 its image and Vaultwarden's RSA key; Mealie restored end to end from Google Drive.
+Logins checked by hand (Vaultwarden `/admin` through the tunnel, Grafana admin, Mealie admin password
+changed) on 2026-12-05.
 
 ## Phase 4: Edge VM (`edge`)
 
