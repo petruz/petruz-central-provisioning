@@ -75,9 +75,10 @@ Files named `*.sops.yml` inside `group_vars/` or `host_vars/` are decrypted at r
 |--------------------------------------|------------------|-------------------------------------------------|
 | `postgres_password_<app>`            | db, each app     | vaultwarden, mealie, authelia, grafana, homeassistant. Change in SOPS, apply `db` and the app role |
 | `postgres_password_grafana_ha_ro`    | db, grafana      | Read-only role on the `homeassistant` database; same rotation |
-| `authelia_jwt_secret`, `authelia_session_secret`, `authelia_storage_encryption_key` | authelia | Changing the storage key needs a documented migration |
-| `authelia_users` (argon2 hashes)     | authelia         | Generate with `authelia crypto hash generate`   |
-| `caddy_origin_cert_key`              | caddy            | Cloudflare Origin CA private key; certificate itself is not secret |
+| `authelia_jwt_secret`, `authelia_session_secret` | authelia | Random (`openssl rand -hex 48`). Rotating logs everybody out: set a new value, apply `TAGS=authelia` |
+| `authelia_storage_encryption_key`    | authelia         | Random. Encrypts TOTP/WebAuthn data in the `authelia` database: change only with `authelia storage encryption change-key`, never by just replacing the value |
+| `authelia_users`                     | authelia         | Map `<username>: {displayname, email, password, groups}`; `password` is an argon2id hash set by the human (`docs/runbooks/authelia-users.md`). Whole map in SOPS so emails are not public |
+| `caddy_origin_cert`, `caddy_origin_key` | caddy         | Cloudflare Origin CA certificate and private key (PEM) for `<domain>` and `*.<domain>`, created by the human in the Cloudflare dashboard (SSL/TLS > Origin Server). Valid up to 15 years; rotate by creating a new one, `sops set` both, apply `TAGS=caddy`, then revoke the old one |
 | `vaultwarden_admin_token`            | vaultwarden      | argon2id PHC string (`$argon2id$...`) of the `/admin` token, set by the human: `sudo docker run --rm -it vaultwarden/server:<tag> /vaultwarden hash --preset owasp` on `apps`, keep only the part inside the quotes. Rotate: new hash, apply `TAGS=vaultwarden` |
 | `grafana_admin_password`             | grafana          | Set by the human. Only applied when the `grafana` database is first initialised; later changes: `sudo docker exec -it grafana-grafana-1 grafana cli admin reset-admin-password` |
 | `grafana_secret_key`                 | grafana          | Random (generated with `openssl rand`). Encrypts data source credentials stored in the database: do not change without re-entering them |

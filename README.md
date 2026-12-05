@@ -179,20 +179,37 @@ Each app is a Compose stack: `/opt/<app>/compose.yml` plus `/opt/<app>/app.env` 
 mode 0600), data in `/srv/<app>/`, database on `db`. Image tags are written in the Compose templates,
 where Renovate updates them.
 
-| App         | Image                                  | Port | Public URL (from phase 4)                | Secrets in SOPS |
+| App         | Image                                  | Port | Public URL (prod; test adds `-test` and `:8443`) | Secrets in SOPS |
 |-------------|----------------------------------------|------|------------------------------------------|-----------------|
 | Vaultwarden | `vaultwarden/server`                   | 8080 | `https://vault.<homelab_domain>`         | `postgres_password_vaultwarden`, `vaultwarden_admin_token` (argon2 hash) |
 | Mealie      | `ghcr.io/mealie-recipes/mealie`        | 9000 | `https://recipes.<homelab_domain>`       | `postgres_password_mealie` |
 | Grafana     | `grafana/grafana`                      | 3000 | `https://grafana.<homelab_domain>`       | `postgres_password_grafana`, `grafana_admin_password`, `grafana_secret_key` |
 
+Public URLs come from `homelab_public_urls` in `inventories/<env>/group_vars/all/main.yml`.
+
 - **Firewall**: Docker publishes ports through NAT, which bypasses the input chain. A `forward` chain in
   the `inet homelab` table drops new connections to published ports unless they come from
-  `common_published_ports_allowed_cidrs` (the LAN on `test` for now, the `edge` VM from phase 4).
+  `common_published_ports_allowed_cidrs`: on `apps`, only the `edge` VM.
 - **Accounts**: no open signups. Vaultwarden users are invited from `/admin`. Mealie starts with a default
   admin (`changeme@example.com` / `MyPassword`): change it at first login.
-- **Vaultwarden over plain HTTP**: the web vault only works on HTTPS or `localhost`. Until Caddy is in
-  place, use a tunnel: `ssh -L 8080:localhost:8080 <admin>@<apps host>`, then open `http://localhost:8080`.
+- **Direct access** (bypassing `edge`, e.g. while debugging): use an SSH tunnel,
+  `ssh -L 8080:localhost:8080 <admin>@<apps host>`, then open `http://localhost:8080`.
 - **Manage a stack**: `cd /opt/<app> && sudo docker compose ps|logs|restart`.
+
+## Edge VM (`edge`)
+
+Two Compose stacks on a shared Docker network `edge`:
+
+- **Caddy** (`/opt/caddy`) publishes only port 443. It serves the Cloudflare Origin CA certificate
+  (`caddy_origin_cert`, `caddy_origin_key`) and proxies every `homelab_public_urls` entry to its app on
+  `apps`. The firewall accepts 443 from Cloudflare's IP ranges and the LAN only.
+- **Authelia** (`/opt/authelia`) has no published port. Caddy asks it (`forward_auth`) before Mealie,
+  Grafana and Vaultwarden's `/admin`; those need password + 2FA. The rest of Vaultwarden stays open for
+  the Bitwarden apps. Users are in SOPS (`authelia_users`); 2FA devices are in the `authelia` database.
+
+Setup and operations:
+[docs/runbooks/cloudflare-edge.md](docs/runbooks/cloudflare-edge.md) (certificate, DNS, router, one time) and
+[docs/runbooks/authelia-users.md](docs/runbooks/authelia-users.md) (users, 2FA enrolment and reset).
 
 ## Backups
 
@@ -210,7 +227,7 @@ The `backup` role installs pinned, checksum-verified restic and rclone binaries.
 
 - **Monitoring**: every job pings healthchecks.io at start, on success and on failure. A missed run raises
   an alert too.
-- **Admin command**: `sudo restic-db <command>` on `db` and `sudo restic-apps <command>` on `apps` run
+- **Admin command**: `sudo restic-db <command>` (and `restic-apps`, `restic-edge` on their hosts) runs
   restic with the right configuration, for example `sudo restic-db snapshots`.
 
 ### One-time setup (per environment)
