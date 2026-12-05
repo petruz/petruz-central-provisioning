@@ -1,0 +1,46 @@
+---
+# Compose project in /opt/authelia (configuration and users file in config/, 0700),
+# notifications in /srv/authelia. Sessions, TOTP and WebAuthn devices live in the
+# central PostgreSQL (encrypted with authelia_storage_encryption_key).
+authelia_project_dir: /opt/authelia
+authelia_data_dir: /srv/authelia
+# Docker network shared with Caddy, which reaches the portal as authelia:9091.
+authelia_network: edge
+authelia_timezone: "{{ common_timezone | default('Etc/UTC') }}"
+
+# Portal URL and session cookie, valid for every subdomain of homelab_domain.
+authelia_url: "{{ homelab_public_urls.authelia }}"
+authelia_cookie_domain: "{{ homelab_domain }}"
+authelia_session_name: authelia_session
+authelia_session_expiration: 1h
+authelia_session_inactivity: 15m
+authelia_session_remember_me: 1M
+
+# Name shown in authenticator apps and security key prompts.
+authelia_totp_issuer: "{{ homelab_domain }}"
+authelia_webauthn_display_name: Homelab
+
+# Access rules, first match wins; anything not listed is denied. Caddy only asks
+# Authelia for the paths it protects (caddy_sites), so keep both lists in step.
+authelia_access_rules:
+  - domain: "{{ homelab_public_urls.vaultwarden | urlsplit('hostname') }}"
+    resources:
+      - "^/admin([/?].*)?$"
+    policy: two_factor
+  - domain:
+      - "{{ homelab_public_urls.mealie | urlsplit('hostname') }}"
+      - "{{ homelab_public_urls.grafana | urlsplit('hostname') }}"
+    policy: two_factor
+
+# Secrets (SOPS):
+#   authelia_users: {<username>: {displayname, email, password (argon2id hash), groups}}
+#   authelia_jwt_secret, authelia_session_secret, authelia_storage_encryption_key
+#   (random; the storage key encrypts TOTP/WebAuthn data: never change it without
+#   `authelia storage encryption change-key`).
+
+# Central PostgreSQL on db: database and role "authelia", password postgres_password_authelia.
+authelia_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"
+authelia_db_port: 5432
+authelia_db_name: authelia
+authelia_db_user: authelia
+authelia_db_password: "{{ postgres_password_authelia }}"

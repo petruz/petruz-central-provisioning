@@ -1,0 +1,79 @@
+---
+- name: Validate Authelia variables
+  ansible.builtin.assert:
+    that:
+      - authelia_db_password | length >= 16
+      - authelia_jwt_secret is defined and authelia_jwt_secret | length >= 64
+      - authelia_session_secret is defined and authelia_session_secret | length >= 64
+      - authelia_storage_encryption_key is defined and authelia_storage_encryption_key | length >= 64
+      - authelia_users is defined and authelia_users is mapping and authelia_users | length > 0
+      - >-
+        authelia_users.values() | map(attribute='password', default='')
+        | reject('match', '\$argon2id\$') | list | length == 0
+    fail_msg: >-
+      Set postgres_password_authelia, authelia_jwt_secret, authelia_session_secret,
+      authelia_storage_encryption_key (>= 64 chars) and authelia_users (argon2id hashes,
+      see SECRETS.md) in SOPS.
+    quiet: true
+  no_log: true
+
+# The project directory only holds the compose file, so admins can
+# `cd /opt/authelia && sudo docker compose ...`; config/ holds the secrets.
+- name: Create the Authelia project directory
+  ansible.builtin.file:
+    path: "{{ authelia_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  register: authelia_project
+
+- name: Create the Authelia configuration and data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ authelia_project_dir }}/config"
+    - "{{ authelia_data_dir }}"
+
+# Also created by the caddy role; whichever runs first wins.
+- name: Create the Docker network shared with Caddy
+  community.docker.docker_network:
+    name: "{{ authelia_network }}"
+    state: present
+  when: not (ansible_check_mode and authelia_project is changed)
+
+- name: Write Authelia configuration and users
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ authelia_project_dir }}/config/{{ item }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - configuration.yml
+    - users.yml
+  register: authelia_config
+  no_log: true
+
+- name: Write Authelia compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ authelia_project_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# Configuration and users are read at start (watch is off): a change recreates the
+# container. In check mode a first deploy is skipped (nothing exists yet).
+- name: Start Authelia
+  community.docker.docker_compose_v2:
+    project_src: "{{ authelia_project_dir }}"
+    state: present
+    recreate: "{{ 'always' if authelia_config is changed else 'auto' }}"
+    wait: true
+    wait_timeout: 120
+  when: not (ansible_check_mode and authelia_project is changed)

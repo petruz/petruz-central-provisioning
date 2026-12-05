@@ -1,0 +1,56 @@
+---
+# {{ ansible_managed }}
+theme: auto
+
+server:
+  address: "tcp://:9091/"
+
+log:
+  level: info
+
+totp:
+  issuer: {{ authelia_totp_issuer | to_json }}
+
+webauthn:
+  display_name: {{ authelia_webauthn_display_name | to_json }}
+
+identity_validation:
+  reset_password:
+    jwt_secret: {{ authelia_jwt_secret | to_json }}
+
+# Users are managed by Ansible (SOPS): no self-service password reset.
+authentication_backend:
+  password_reset:
+    disable: true
+  file:
+    path: /config/users.yml
+    watch: false
+    password:
+      algorithm: argon2
+
+access_control:
+  default_policy: deny
+  rules: {{ authelia_access_rules | to_json }}
+
+session:
+  secret: {{ authelia_session_secret | to_json }}
+  cookies:
+    - name: {{ authelia_session_name | to_json }}
+      domain: {{ authelia_cookie_domain | to_json }}
+      authelia_url: {{ authelia_url | to_json }}
+      expiration: {{ authelia_session_expiration | to_json }}
+      inactivity: {{ authelia_session_inactivity | to_json }}
+      remember_me: {{ authelia_session_remember_me | to_json }}
+
+storage:
+  encryption_key: {{ authelia_storage_encryption_key | to_json }}
+  postgres:
+    address: {{ ('tcp://' ~ authelia_db_host ~ ':' ~ authelia_db_port) | to_json }}
+    database: {{ authelia_db_name | to_json }}
+    username: {{ authelia_db_user | to_json }}
+    password: {{ authelia_db_password | to_json }}
+
+# One-time codes (2FA enrolment) are written here; read them over SSH.
+notifier:
+  filesystem:
+    filename: /data/notification.txt
