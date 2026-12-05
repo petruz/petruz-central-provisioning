@@ -1,9 +1,9 @@
 ---
 # --- common ---
-# Published container ports (Vaultwarden 8080, Mealie 9000, Grafana 3000).
-# Phase 3: the whole LAN, for testing. Phase 4 narrows this to the edge VM.
+# Published container ports (Vaultwarden 8080, Mealie 9000, Grafana 3000): reachable
+# only from Caddy on the edge VM. Admins use an SSH tunnel for direct access.
 common_published_ports_allowed_cidrs:
-  - 192.168.12.0/22
+  - "{{ hostvars[groups['edge'][0]]['ansible_host'] }}/32"
 
 # --- backup ---
 backup_wrapper_name: restic-apps

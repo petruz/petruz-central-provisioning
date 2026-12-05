@@ -1,8 +1,9 @@
 ---
 # --- common ---
-# CHANGE_ME: sources allowed to reach the published container ports (the edge VM in prod).
+# Published container ports (Vaultwarden 8080, Mealie 9000, Grafana 3000): reachable
+# only from Caddy on the edge VM. Admins use an SSH tunnel for direct access.
 common_published_ports_allowed_cidrs:
-  - CHANGE_ME
+  - "{{ hostvars[groups['edge'][0]]['ansible_host'] }}/32"
 
 # --- backup ---
 backup_wrapper_name: restic-apps
