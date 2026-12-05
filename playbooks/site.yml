@@ -31,3 +31,16 @@
       tags: [grafana]
     - role: backup
       tags: [backup]
+
+- name: Edge VM
+  hosts: edge
+  become: true
+  roles:
+    - role: docker
+      tags: [docker]
+    - role: authelia
+      tags: [authelia]
+    - role: caddy
+      tags: [caddy]
+    - role: backup
+      tags: [backup]

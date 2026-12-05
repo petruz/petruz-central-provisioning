@@ -1,0 +1,88 @@
+---
+- name: Validate Caddy variables
+  ansible.builtin.assert:
+    that:
+      - caddy_origin_cert is defined and '-----BEGIN CERTIFICATE-----' in caddy_origin_cert
+      - caddy_origin_key is defined and 'PRIVATE KEY-----' in caddy_origin_key
+      - caddy_trusted_proxies | length > 0
+    fail_msg: >-
+      Set caddy_origin_cert and caddy_origin_key (Cloudflare Origin CA, PEM) in SOPS and
+      cloudflare_ip_ranges in the edge group_vars (see SECRETS.md).
+    quiet: true
+  no_log: true
+
+# The project directory only holds the compose file, so admins can
+# `cd /opt/caddy && sudo docker compose ...`; conf/ holds the private key.
+- name: Create the Caddy project directory
+  ansible.builtin.file:
+    path: "{{ caddy_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  register: caddy_project
+
+- name: Create the Caddy configuration and data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ caddy_project_dir }}/conf"
+    - "{{ caddy_data_dir }}"
+    - "{{ caddy_data_dir }}/data"
+    - "{{ caddy_data_dir }}/config"
+
+# Also created by the authelia role; whichever runs first wins.
+- name: Create the Docker network shared with Authelia
+  community.docker.docker_network:
+    name: "{{ caddy_network }}"
+    state: present
+  when: not (ansible_check_mode and caddy_project is changed)
+
+- name: Write the Origin CA certificate and key
+  ansible.builtin.copy:
+    content: "{{ item.content | trim }}\n"
+    dest: "{{ caddy_project_dir }}/conf/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - name: origin.pem
+      content: "{{ caddy_origin_cert }}"
+    - name: origin.key
+      content: "{{ caddy_origin_key }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: caddy_tls
+  no_log: true
+
+- name: Write the Caddyfile
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ caddy_project_dir }}/conf/Caddyfile"
+    owner: root
+    group: root
+    mode: "0600"
+  register: caddy_config
+
+- name: Write Caddy compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ caddy_project_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# Configuration is read at start: a changed Caddyfile or certificate recreates the
+# container. In check mode a first deploy is skipped (nothing exists yet).
+- name: Start Caddy
+  community.docker.docker_compose_v2:
+    project_src: "{{ caddy_project_dir }}"
+    state: present
+    recreate: "{{ 'always' if (caddy_config is changed or caddy_tls is changed) else 'auto' }}"
+    wait: true
+    wait_timeout: 120
+  when: not (ansible_check_mode and caddy_project is changed)

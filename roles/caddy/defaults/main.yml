@@ -1,0 +1,37 @@
+---
+# Compose project in /opt/caddy (Caddyfile + Origin CA certificate in conf/, 0700),
+# Caddy's own state in /srv/caddy (no ACME: little more than autosaved config).
+caddy_project_dir: /opt/caddy
+caddy_data_dir: /srv/caddy
+# Docker network shared with Authelia (forward auth to authelia:9091).
+caddy_network: edge
+# Port published on the host (HTTPS only; Cloudflare redirects HTTP to HTTPS).
+caddy_https_port: 443
+
+# Proxies whose client-IP header is trusted (Cloudflare, see the edge group_vars).
+caddy_trusted_proxies: "{{ cloudflare_ip_ranges | default([]) }}"
+caddy_client_ip_header: CF-Connecting-IP
+
+# Secrets (SOPS): caddy_origin_cert and caddy_origin_key, a Cloudflare Origin CA
+# certificate (PEM) for the domain and its wildcard. Cloudflare SSL mode: Full (strict).
+
+# Forward auth endpoint of Authelia (container name on caddy_network).
+caddy_authelia_upstream: authelia:9091
+
+# One site per public URL. forward_auth: "all" protects the whole site with Authelia,
+# a list of paths protects only those; leave it out for no Authelia check. The
+# matching Authelia access rules are in the authelia role (default policy: deny).
+caddy_apps_host: "{{ hostvars[groups['apps'][0]]['ansible_host'] }}"
+caddy_sites:
+  - url: "{{ homelab_public_urls.authelia }}"
+    upstream: "{{ caddy_authelia_upstream }}"
+  # Bitwarden clients need the API without Authelia; only the admin panel is protected.
+  - url: "{{ homelab_public_urls.vaultwarden }}"
+    upstream: "{{ caddy_apps_host }}:8080"
+    forward_auth: [/admin, /admin/*]
+  - url: "{{ homelab_public_urls.mealie }}"
+    upstream: "{{ caddy_apps_host }}:9000"
+    forward_auth: all
+  - url: "{{ homelab_public_urls.grafana }}"
+    upstream: "{{ caddy_apps_host }}:3000"
+    forward_auth: all
