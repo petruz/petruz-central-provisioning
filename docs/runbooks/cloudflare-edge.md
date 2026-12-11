@@ -6,7 +6,7 @@ Values for `test` are shown; prod uses the names without `-test` and port 443 (`
 ## 1. Origin CA certificate (once per domain)
 
 Cloudflare dashboard > the domain > SSL/TLS > Origin Server > **Create Certificate**:
-key type ECDSA, hostnames `petruz-central.it` and `*.petruz-central.it`, validity 15 years, format PEM.
+key type **ECC** (not RSA-2048), hostnames `petruz-central.it` and `*.petruz-central.it`, validity 15 years, format PEM.
 Save the certificate and the private key to two files **outside the repo** (the key is shown only once),
 then store them in SOPS and delete the files:
 
