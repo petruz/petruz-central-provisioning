@@ -1,0 +1,43 @@
+# {{ ansible_managed }}
+{
+	# Certificates are Cloudflare Origin CA files: no ACME, and no port-80 redirect
+	# listener (Cloudflare "Always Use HTTPS" redirects instead).
+	auto_https disable_redirects
+	servers {
+		trusted_proxies static {{ caddy_trusted_proxies | join(' ') }}
+		client_ip_headers {{ caddy_client_ip_header }}
+		# Cloudflare talks HTTP/1.1 or HTTP/2 to the origin.
+		protocols h1 h2
+	}
+}
+
+(origin_tls) {
+	tls /etc/caddy/origin.pem /etc/caddy/origin.key
+}
+
+(proxy_headers) {
+	# Vaultwarden logs the client from X-Real-IP.
+	header_up X-Real-IP {client_ip}
+}
+{% for site in caddy_sites %}
+
+{{ site.url | urlsplit('hostname') }} {
+	import origin_tls
+{% if site.forward_auth is defined %}
+{% if site.forward_auth == 'all' %}
+	forward_auth {{ caddy_authelia_upstream }} {
+{% else %}
+	@authelia path {{ site.forward_auth | join(' ') }}
+	forward_auth @authelia {{ caddy_authelia_upstream }} {
+{% endif %}
+		uri /api/authz/forward-auth
+		# Authelia builds the return URL from this: keep the public port (8443 on test).
+		header_up X-Forwarded-Host {{ site.url | urlsplit('netloc') }}
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+	}
+{% endif %}
+	reverse_proxy {{ site.upstream }} {
+		import proxy_headers
+	}
+}
+{% endfor %}

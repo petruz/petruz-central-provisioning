@@ -33,5 +33,12 @@ common_domain: ""
 common_ssh_allowed_cidrs:
   - CHANGE_ME
 
-# Public domain, used from phase 4 (Caddy). CHANGE_ME.
+# Public domain (Cloudflare DNS + proxy). CHANGE_ME.
 homelab_domain: example.com
+# Public URLs served by Caddy on edge (standard port 443). The apps use these as their
+# base URLs, Caddy and Authelia derive hostnames from them.
+homelab_public_urls:
+  authelia: "https://auth.{{ homelab_domain }}"
+  vaultwarden: "https://vault.{{ homelab_domain }}"
+  mealie: "https://recipes.{{ homelab_domain }}"
+  grafana: "https://grafana.{{ homelab_domain }}"

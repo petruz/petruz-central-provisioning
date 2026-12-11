@@ -16,7 +16,10 @@
   loop:
     - "restic/{{ backup_restic_version }}"
     - "rclone/{{ backup_rclone_version }}"
+  register: backup_install_dirs
 
+# In check mode a new version's directory does not exist yet, so the downloads
+# and unpacking can only fail there; the real apply installs them.
 - name: Download restic
   ansible.builtin.get_url:
     url: "{{ backup_restic_base_url }}/v{{ backup_restic_version }}/restic_{{ backup_restic_version }}_linux_amd64.bz2"
@@ -25,12 +28,14 @@
     owner: root
     group: root
     mode: "0644"
+  when: not (ansible_check_mode and backup_install_dirs is changed)
 
 - name: Unpack restic
   ansible.builtin.shell:
     cmd: bunzip2 --keep --stdout restic.bz2 > restic.tmp && chmod 0755 restic.tmp && mv restic.tmp restic
     chdir: "/usr/local/lib/restic/{{ backup_restic_version }}"
     creates: "/usr/local/lib/restic/{{ backup_restic_version }}/restic"
+  when: not (ansible_check_mode and backup_install_dirs is changed)
 
 - name: Download rclone
   ansible.builtin.get_url:
@@ -40,6 +45,7 @@
     owner: root
     group: root
     mode: "0644"
+  when: not (ansible_check_mode and backup_install_dirs is changed)
 
 - name: Unpack rclone
   ansible.builtin.unarchive:
@@ -47,6 +53,7 @@
     dest: "/usr/local/lib/rclone/{{ backup_rclone_version }}"
     remote_src: true
     creates: "/usr/local/lib/rclone/{{ backup_rclone_version }}/rclone-v{{ backup_rclone_version }}-linux-amd64/rclone"
+  when: not (ansible_check_mode and backup_install_dirs is changed)
 
 - name: Link the pinned binaries into PATH
   ansible.builtin.file:

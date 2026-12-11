@@ -1,0 +1,25 @@
+---
+# {{ ansible_managed }}
+name: caddy
+services:
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports:
+      - "{{ caddy_https_port }}:443"
+    volumes:
+      - "{{ caddy_project_dir }}/conf:/etc/caddy:ro"
+      - "{{ caddy_data_dir }}/data:/data"
+      - "{{ caddy_data_dir }}/config:/config"
+    networks:
+      - {{ caddy_network }}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+networks:
+  {{ caddy_network }}:
+    external: true

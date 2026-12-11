@@ -1,0 +1,3 @@
+---
+# {{ ansible_managed }}
+{{ {'users': authelia_users} | to_nice_yaml(indent=2) }}

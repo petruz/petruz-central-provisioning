@@ -28,7 +28,7 @@ Backups are encrypted client-side before leaving the LAN; Google Drive only sees
 |--------|-----------------------------------------------------------------------------------|----------------------------------------|
 | `db`   | All databases: Vaultwarden, Mealie, Authelia, Grafana, Home Assistant recorder; plus roles (globals, without passwords) | `postgres-dump.timer` (02:00): `pg_dump -Fc` per database into `/var/backups/postgres/`, then restic |
 | `apps` | `/srv/vaultwarden/` (attachments, sends, RSA keys; not `icon_cache`), `/srv/mealie/`, `/srv/grafana/` (not `plugins`); Compose files are in git | restic on the paths at 02:30, stop-free (the databases are on `db`); helper `restic-apps` |
-| `edge` | `/srv/authelia/` (state/config), `/srv/caddy/` (data, e.g. issued state)           | restic on the paths                    |
+| `edge` | `/srv/authelia/` (notification file), `/srv/caddy/` (Caddy state); configuration is rebuilt from git + SOPS, Authelia's users' 2FA devices are in the `authelia` database on `db` | restic on the paths at 02:30; helper `restic-edge` |
 | `haos` | Home Assistant backups                                                            | Existing Google Drive mechanism for now; unify later |
 
 Not backed up: Docker images, anything reproducible from git, the OS itself.

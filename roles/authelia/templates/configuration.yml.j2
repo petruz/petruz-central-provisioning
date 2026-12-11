@@ -1,0 +1,90 @@
+---
+# {{ ansible_managed }}
+theme: auto
+
+server:
+  address: "tcp://:9091/"
+
+log:
+  level: info
+
+totp:
+  issuer: {{ authelia_totp_issuer | to_json }}
+
+webauthn:
+  display_name: {{ authelia_webauthn_display_name | to_json }}
+
+identity_validation:
+  reset_password:
+    jwt_secret: {{ authelia_jwt_secret | to_json }}
+
+# Users are managed by Ansible (SOPS): no self-service password reset.
+authentication_backend:
+  password_reset:
+    disable: true
+  file:
+    path: /config/users.yml
+    watch: false
+    password:
+      algorithm: argon2
+
+access_control:
+  default_policy: deny
+  rules: {{ authelia_access_rules | to_json }}
+
+session:
+  secret: {{ authelia_session_secret | to_json }}
+  cookies:
+    - name: {{ authelia_session_name | to_json }}
+      domain: {{ authelia_cookie_domain | to_json }}
+      authelia_url: {{ authelia_url | to_json }}
+      expiration: {{ authelia_session_expiration | to_json }}
+      inactivity: {{ authelia_session_inactivity | to_json }}
+      remember_me: {{ authelia_session_remember_me | to_json }}
+
+storage:
+  encryption_key: {{ authelia_storage_encryption_key | to_json }}
+  postgres:
+    address: {{ ('tcp://' ~ authelia_db_host ~ ':' ~ authelia_db_port) | to_json }}
+    database: {{ authelia_db_name | to_json }}
+    username: {{ authelia_db_user | to_json }}
+    password: {{ authelia_db_password | to_json }}
+
+# OpenID Connect provider (single sign-on for Mealie and Grafana).
+identity_providers:
+  oidc:
+    hmac_secret: {{ authelia_oidc_hmac_secret | to_json }}
+    jwks:
+      - key_id: main
+        algorithm: RS256
+        use: sig
+        key: {{ authelia_oidc_jwks_key | trim | to_json }}
+    # Apps read profile and groups from the ID token, not only from userinfo.
+    claims_policies:
+      id_token_profile:
+        id_token: [email, email_verified, preferred_username, name, groups]
+    clients:
+{% for client in authelia_oidc_clients %}
+      - client_id: {{ client.client_id | to_json }}
+        client_name: {{ client.client_name | to_json }}
+        # $plaintext$: Ansible cannot render a stable hash; this file is root-only (0600).
+        client_secret: {{ ('$plaintext$' ~ client.client_secret) | to_json }}
+        public: false
+        authorization_policy: two_factor
+        consent_mode: implicit
+        require_pkce: true
+        pkce_challenge_method: S256
+        claims_policy: id_token_profile
+        redirect_uris: {{ client.redirect_uris | to_json }}
+        scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+{% endfor %}
+
+# One-time codes (2FA enrolment) are written here; read them over SSH.
+notifier:
+  filesystem:
+    filename: /data/notification.txt

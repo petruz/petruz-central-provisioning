@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: petruz
+  description: Authelia as a Compose stack (file users, 2FA, PostgreSQL storage) for Caddy forward auth.
+  license: MIT
+  min_ansible_version: "2.18"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

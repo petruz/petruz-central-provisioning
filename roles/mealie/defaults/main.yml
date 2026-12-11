@@ -7,11 +7,21 @@ mealie_uid: 911
 mealie_gid: 911
 # Host port published for the web UI (container port 9000).
 mealie_port: 9000
-# Public URL (BASE_URL), used in links and e-mails. Caddy serves it from phase 4.
-mealie_base_url: "https://recipes.{{ homelab_domain }}"
+# Public URL (BASE_URL), used in links and e-mails. Served by Caddy on edge.
+mealie_base_url: "{{ homelab_public_urls.mealie }}"
 mealie_timezone: "{{ common_timezone | default('Etc/UTC') }}"
 # Users are created by the admin (the default admin account must be changed at first login).
 mealie_allow_signup: false
+
+# Single sign-on through Authelia (OpenID Connect, client "mealie" in the authelia role).
+# Opening Mealie logs in with the Authelia session; accounts are matched by email and
+# created on first login; members of mealie_oidc_admin_group are admins. Local login
+# (fallback): <url>/login?direct=1. Secret (SOPS): mealie_oidc_client_secret.
+mealie_oidc_enabled: true
+mealie_oidc_configuration_url: "{{ homelab_public_urls.authelia }}/.well-known/openid-configuration"
+mealie_oidc_client_id: mealie
+mealie_oidc_admin_group: admins
+mealie_oidc_provider_name: Authelia
 
 # Central PostgreSQL on db: database and role "mealie", password postgres_password_mealie.
 mealie_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"

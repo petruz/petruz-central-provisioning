@@ -39,5 +39,13 @@ common_domain: petruz-central.it
 common_ssh_allowed_cidrs:
   - 192.168.12.0/22
 
-# Public domain, used from phase 4 (Caddy).
+# Public domain (Cloudflare DNS + proxy).
 homelab_domain: petruz-central.it
+# Public URLs served by Caddy on edge. Test uses "-test" names on port 8443 (Cloudflare
+# proxies it; the router forwards public 8443 to test-edge:443), so it never collides
+# with prod. The apps use these as their base URLs, Caddy and Authelia derive hostnames.
+homelab_public_urls:
+  authelia: "https://auth-test.{{ homelab_domain }}:8443"
+  vaultwarden: "https://vault-test.{{ homelab_domain }}:8443"
+  mealie: "https://recipes-test.{{ homelab_domain }}:8443"
+  grafana: "https://grafana-test.{{ homelab_domain }}:8443"

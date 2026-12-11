@@ -7,13 +7,23 @@ grafana_data_dir: /srv/grafana
 grafana_uid: 472
 # Host port published for the web UI (container port 3000).
 grafana_port: 3000
-# Public URL (root_url). Caddy serves it from phase 4.
-grafana_root_url: "https://grafana.{{ homelab_domain }}"
+# Public URL (root_url). Served by Caddy on edge.
+grafana_root_url: "{{ homelab_public_urls.grafana }}"
 grafana_timezone: "{{ common_timezone | default('Etc/UTC') }}"
 grafana_admin_user: admin
 # Secrets (SOPS): grafana_admin_password (only applied when the database is first
 # initialised), grafana_secret_key (encrypts data source credentials; never change it
 # without a migration).
+
+# Single sign-on through Authelia (OpenID Connect, client "grafana" in the authelia role).
+# Grafana logs in automatically; users are matched by email (this links the existing
+# admin account) and created on first login. Members of grafana_oidc_admin_group get
+# the Admin role, everybody else Viewer. Local login (fallback):
+# <url>/login?disableAutoLogin=true. Secret (SOPS): grafana_oidc_client_secret.
+grafana_oidc_enabled: true
+grafana_oidc_url: "{{ homelab_public_urls.authelia }}"
+grafana_oidc_client_id: grafana
+grafana_oidc_admin_group: admins
 
 # Central PostgreSQL on db: database and role "grafana", password postgres_password_grafana.
 grafana_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"

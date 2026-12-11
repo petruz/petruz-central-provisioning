@@ -29,7 +29,7 @@ Both environments have the same layout; `test` uses smaller VMs.
 | `apps` | Debian 13 | Applications                 | Docker Compose: Vaultwarden, Mealie, Grafana |
 | `haos` | HAOS      | Home Assistant               | Appliance (not managed by Ansible, backups exported) |
 
-Traffic flow: Cloudflare -> `edge` (Caddy + Authelia) -> services on `apps` / `haos`.
+Traffic flow: Cloudflare proxy -> router port forward -> `edge` (Caddy + Authelia) -> services on `apps` / `haos`.
 Applications connect to PostgreSQL on `db` (one database + one role per app).
 There is no Prometheus: Home Assistant stores its history (recorder) in the central PostgreSQL
 and Grafana reads it directly with a read-only role (decisions 8 and 9).
@@ -38,9 +38,23 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
 
 - Static IPs on the LAN. DNS resolvers are set by the `common` role in `/etc/resolv.conf`
   (`common_dns_servers`), because ifupdown ignores `dns-nameservers` without the `resolvconf` package.
-- Cloudflare manages DNS and public TLS. Caddy on `edge` serves a **Cloudflare Origin CA certificate**
+- Cloudflare manages DNS and public TLS. Public hostnames are proxied (orange cloud) to the home public IP;
+  the router forwards the HTTPS port to `edge`. Caddy on `edge` serves a **Cloudflare Origin CA certificate**
   (SOPS-encrypted private key) with Cloudflare SSL mode "Full (strict)". No DNS-01 plugin is needed,
   so the stock Caddy image is used.
+- Public URLs are set once per environment in `homelab_public_urls` (`inventories/<env>/group_vars/all`):
+  prod uses `auth.`, `vault.`, `recipes.`, `grafana.` + `homelab_domain` on 443; test uses
+  `auth-test.`, `vault-test.`, ... on port **8443** (a Cloudflare-proxied HTTPS port; the router forwards
+  public 8443 to `test-edge:443`), so test never collides with prod.
+- Caddy publishes only 443 (TCP, HTTP/1.1 and HTTP/2). The `forward` chain on `edge` accepts it from
+  Cloudflare's IP ranges and the LAN only; published ports on `apps` accept only `edge`.
+- Authelia: Mealie, Grafana and Vaultwarden's `/admin` need two-factor login; the rest of Vaultwarden is
+  open to Bitwarden clients (they cannot do forward auth). Authelia is also the OpenID Connect provider
+  for Mealie and Grafana, so its session logs you into both (single sign-on). Vaultwarden keeps its own
+  login: the master password decrypts the vault, SSO would not remove it.
+- Mealie and Grafana reach Authelia's OIDC endpoints through its public URL, so SSO logins need the
+  Internet and Cloudflare. Cloudflare's Browser Integrity Check rejects the `Python-urllib` user agent
+  (error 1010); the apps' own HTTP clients are accepted.
 - Internal IPs and hostnames may appear in clear text in the public repo.
 - SSH key authentication only. The `bootstrap` role installs keys and disables password login.
 
@@ -121,14 +135,19 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 22 | Published container ports filtered in a `forward` chain of `inet homelab`: new DNAT connections only from `common_published_ports_allowed_cidrs` | Docker's DNAT bypasses the input chain; a drop in our chain wins over Docker's accept and survives Docker restarts. Test: LAN in phase 3, edge only from phase 4 |
 | 23 | One role per app, Compose file as a template with the image tag written literally; config and secrets in `/opt/<app>/app.env` (0600), data in `/srv/<app>/` | Renovate's docker-compose manager reads the tag directly; one place per app to look at |
 | 24 | Grafana runs with `GF_PLUGINS_PREINSTALL_DISABLED`; `/srv/grafana/plugins` and Vaultwarden's `icon_cache` are not backed up | Grafana 13 pre-installs ~380 MB of unused app plugins; both directories are re-creatable |
+| 25 | Public exposure through the Cloudflare proxy and a router port forward (no Tunnel); test uses `-test` hostnames on Cloudflare port 8443 | No extra component; Origin CA + Full (strict) already planned. Test runs beside the old prod stack on the same domain |
+| 26 | Caddy and Authelia are separate Compose projects on a shared Docker network `edge`; only Caddy publishes a port (443) | Authelia is never reachable directly; one role per service |
+| 27 | Caddy trusts `CF-Connecting-IP` only from Cloudflare's ranges (`cloudflare_ip_ranges`, also the edge firewall allow-list) | Real client IPs in Authelia's regulation and app logs, not spoofable from elsewhere |
+| 28 | Authelia: file users rendered from SOPS (`authelia_users`, emails included), password reset off, filesystem notifier, PostgreSQL storage, default policy deny | No SMTP account; no personal data in clear text; users change only through git |
+| 29 | `homelab_public_urls` is the single source for app base URLs, Caddy sites and Authelia rules; Caddy sends the public host:port as `X-Forwarded-Host` to Authelia | One place per environment; return URLs keep the non-standard test port |
+| 30 | Authelia as OIDC provider for Mealie and Grafana (auto-redirect, implicit consent, PKCE); accounts linked by email; Authelia group `admins` maps to app admin. Forward auth stays in front | Real single sign-on without giving up the 2FA gate; local logins remain as fallback (`/login?direct=1`, `/login?disableAutoLogin=true`) |
+| 31 | OIDC client secrets are written as `$plaintext$` in Authelia's config (root, 0600) | Ansible on the controller cannot render a stable PBKDF2 digest (no passlib); the same file already holds stronger secrets. Authelia logs a warning about it |
 
 ## Open questions
 
-- Public exposure: are services reachable from the Internet through Cloudflare proxy, or LAN-only?
-  (Cloudflare Tunnel is an alternative if no inbound port should be opened.)
 - Home Assistant recorder on `db`: HA depends on `db` for history. Verify behavior when `db` is down
   and set a sensible `purge_keep_days` to keep the database size under control.
 - Exact VM sizing (CPU/RAM/disk) for `test` and `prod`.
 - IP plan and domain names. `test` is set (`192.168.13.100-102`, LAN `192.168.12.0/22`, local domain
   and public domain `petruz-central.it`); all of `prod` is still `CHANGE_ME`.
-  App hostnames: `vault.`, `recipes.`, `grafana.` + `homelab_domain` (served by Caddy from phase 4).
+  App hostnames: see `homelab_public_urls` (decision 25).
