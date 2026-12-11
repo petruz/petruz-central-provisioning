@@ -7,13 +7,17 @@
       - authelia_session_secret is defined and authelia_session_secret | length >= 64
       - authelia_storage_encryption_key is defined and authelia_storage_encryption_key | length >= 64
       - authelia_users is defined and authelia_users is mapping and authelia_users | length > 0
+      - authelia_oidc_hmac_secret is defined and authelia_oidc_hmac_secret | length >= 64
+      - authelia_oidc_jwks_key is defined and 'PRIVATE KEY-----' in authelia_oidc_jwks_key
+      - authelia_oidc_clients | map(attribute='client_secret') | map('length') | min >= 32
       - >-
         authelia_users.values() | map(attribute='password', default='')
         | reject('match', '\$argon2id\$') | list | length == 0
     fail_msg: >-
       Set postgres_password_authelia, authelia_jwt_secret, authelia_session_secret,
-      authelia_storage_encryption_key (>= 64 chars) and authelia_users (argon2id hashes,
-      see SECRETS.md) in SOPS.
+      authelia_storage_encryption_key, authelia_oidc_hmac_secret (>= 64 chars),
+      authelia_oidc_jwks_key, the <app>_oidc_client_secret values (>= 32 chars) and
+      authelia_users (argon2id hashes, see SECRETS.md) in SOPS.
     quiet: true
   no_log: true
 

@@ -206,6 +206,9 @@ Two Compose stacks on a shared Docker network `edge`:
 - **Authelia** (`/opt/authelia`) has no published port. Caddy asks it (`forward_auth`) before Mealie,
   Grafana and Vaultwarden's `/admin`; those need password + 2FA. The rest of Vaultwarden stays open for
   the Bitwarden apps. Users are in SOPS (`authelia_users`); 2FA devices are in the `authelia` database.
+- **Single sign-on**: Authelia is also the OpenID Connect provider for Mealie and Grafana, so one Authelia
+  login opens both. Accounts are matched by email; the Authelia group `admins` makes you admin in each
+  app. Local logins as fallback: Mealie `/login?direct=1`, Grafana `/login?disableAutoLogin=true`.
 
 Setup and operations:
 [docs/runbooks/cloudflare-edge.md](docs/runbooks/cloudflare-edge.md) (certificate, DNS, router, one time) and

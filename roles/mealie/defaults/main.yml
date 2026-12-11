@@ -13,6 +13,16 @@ mealie_timezone: "{{ common_timezone | default('Etc/UTC') }}"
 # Users are created by the admin (the default admin account must be changed at first login).
 mealie_allow_signup: false
 
+# Single sign-on through Authelia (OpenID Connect, client "mealie" in the authelia role).
+# Opening Mealie logs in with the Authelia session; accounts are matched by email and
+# created on first login; members of mealie_oidc_admin_group are admins. Local login
+# (fallback): <url>/login?direct=1. Secret (SOPS): mealie_oidc_client_secret.
+mealie_oidc_enabled: true
+mealie_oidc_configuration_url: "{{ homelab_public_urls.authelia }}/.well-known/openid-configuration"
+mealie_oidc_client_id: mealie
+mealie_oidc_admin_group: admins
+mealie_oidc_provider_name: Authelia
+
 # Central PostgreSQL on db: database and role "mealie", password postgres_password_mealie.
 mealie_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"
 mealie_db_port: 5432

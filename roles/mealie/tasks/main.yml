@@ -3,7 +3,12 @@
   ansible.builtin.assert:
     that:
       - mealie_db_password | length >= 16
-    fail_msg: Set postgres_password_mealie in SOPS.
+      - >-
+        not (mealie_oidc_enabled | bool)
+        or (mealie_oidc_client_secret is defined and mealie_oidc_client_secret | length >= 32)
+    fail_msg: >-
+      Set postgres_password_mealie and, with mealie_oidc_enabled, mealie_oidc_client_secret
+      (>= 32 chars) in SOPS.
     quiet: true
   no_log: true
 

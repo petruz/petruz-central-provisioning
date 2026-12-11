@@ -50,6 +50,40 @@ storage:
     username: {{ authelia_db_user | to_json }}
     password: {{ authelia_db_password | to_json }}
 
+# OpenID Connect provider (single sign-on for Mealie and Grafana).
+identity_providers:
+  oidc:
+    hmac_secret: {{ authelia_oidc_hmac_secret | to_json }}
+    jwks:
+      - key_id: main
+        algorithm: RS256
+        use: sig
+        key: {{ authelia_oidc_jwks_key | trim | to_json }}
+    # Apps read profile and groups from the ID token, not only from userinfo.
+    claims_policies:
+      id_token_profile:
+        id_token: [email, email_verified, preferred_username, name, groups]
+    clients:
+{% for client in authelia_oidc_clients %}
+      - client_id: {{ client.client_id | to_json }}
+        client_name: {{ client.client_name | to_json }}
+        # $plaintext$: Ansible cannot render a stable hash; this file is root-only (0600).
+        client_secret: {{ ('$plaintext$' ~ client.client_secret) | to_json }}
+        public: false
+        authorization_policy: two_factor
+        consent_mode: implicit
+        require_pkce: true
+        pkce_challenge_method: S256
+        claims_policy: id_token_profile
+        redirect_uris: {{ client.redirect_uris | to_json }}
+        scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+{% endfor %}
+
 # One-time codes (2FA enrolment) are written here; read them over SSH.
 notifier:
   filesystem:

@@ -15,6 +15,16 @@ grafana_admin_user: admin
 # initialised), grafana_secret_key (encrypts data source credentials; never change it
 # without a migration).
 
+# Single sign-on through Authelia (OpenID Connect, client "grafana" in the authelia role).
+# Grafana logs in automatically; users are matched by email (this links the existing
+# admin account) and created on first login. Members of grafana_oidc_admin_group get
+# the Admin role, everybody else Viewer. Local login (fallback):
+# <url>/login?disableAutoLogin=true. Secret (SOPS): grafana_oidc_client_secret.
+grafana_oidc_enabled: true
+grafana_oidc_url: "{{ homelab_public_urls.authelia }}"
+grafana_oidc_client_id: grafana
+grafana_oidc_admin_group: admins
+
 # Central PostgreSQL on db: database and role "grafana", password postgres_password_grafana.
 grafana_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"
 grafana_db_port: 5432

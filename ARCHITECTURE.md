@@ -49,7 +49,12 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
 - Caddy publishes only 443 (TCP, HTTP/1.1 and HTTP/2). The `forward` chain on `edge` accepts it from
   Cloudflare's IP ranges and the LAN only; published ports on `apps` accept only `edge`.
 - Authelia: Mealie, Grafana and Vaultwarden's `/admin` need two-factor login; the rest of Vaultwarden is
-  open to Bitwarden clients (they cannot do forward auth). Apps keep their own logins as well.
+  open to Bitwarden clients (they cannot do forward auth). Authelia is also the OpenID Connect provider
+  for Mealie and Grafana, so its session logs you into both (single sign-on). Vaultwarden keeps its own
+  login: the master password decrypts the vault, SSO would not remove it.
+- Mealie and Grafana reach Authelia's OIDC endpoints through its public URL, so SSO logins need the
+  Internet and Cloudflare. Cloudflare's Browser Integrity Check rejects the `Python-urllib` user agent
+  (error 1010); the apps' own HTTP clients are accepted.
 - Internal IPs and hostnames may appear in clear text in the public repo.
 - SSH key authentication only. The `bootstrap` role installs keys and disables password login.
 
@@ -135,6 +140,8 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 27 | Caddy trusts `CF-Connecting-IP` only from Cloudflare's ranges (`cloudflare_ip_ranges`, also the edge firewall allow-list) | Real client IPs in Authelia's regulation and app logs, not spoofable from elsewhere |
 | 28 | Authelia: file users rendered from SOPS (`authelia_users`, emails included), password reset off, filesystem notifier, PostgreSQL storage, default policy deny | No SMTP account; no personal data in clear text; users change only through git |
 | 29 | `homelab_public_urls` is the single source for app base URLs, Caddy sites and Authelia rules; Caddy sends the public host:port as `X-Forwarded-Host` to Authelia | One place per environment; return URLs keep the non-standard test port |
+| 30 | Authelia as OIDC provider for Mealie and Grafana (auto-redirect, implicit consent, PKCE); accounts linked by email; Authelia group `admins` maps to app admin. Forward auth stays in front | Real single sign-on without giving up the 2FA gate; local logins remain as fallback (`/login?direct=1`, `/login?disableAutoLogin=true`) |
+| 31 | OIDC client secrets are written as `$plaintext$` in Authelia's config (root, 0600) | Ansible on the controller cannot render a stable PBKDF2 digest (no passlib); the same file already holds stronger secrets. Authelia logs a warning about it |
 
 ## Open questions
 
