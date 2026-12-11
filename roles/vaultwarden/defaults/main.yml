@@ -9,6 +9,7 @@ vaultwarden_domain: "{{ homelab_public_urls.vaultwarden }}"
 vaultwarden_timezone: "{{ common_timezone | default('Etc/UTC') }}"
 
 # Accounts: no open signups; invite users from /admin (no SMTP needed for invitations).
+# Settings changed in /admin are discarded at the next apply: change them here instead.
 vaultwarden_signups_allowed: false
 vaultwarden_invitations_allowed: true
 # Secret (SOPS): vaultwarden_admin_token, an argon2 PHC string ($argon2id$...).
