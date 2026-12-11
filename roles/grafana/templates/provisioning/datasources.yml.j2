@@ -1,0 +1,22 @@
+---
+# {{ ansible_managed }}
+# The password comes from the container environment (app.env), not from this file.
+apiVersion: 1
+datasources:
+{% if grafana_ha_datasource_enabled | bool %}
+  - name: Home Assistant
+    uid: homeassistant
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: "{{ grafana_db_host }}:{{ grafana_db_port }}"
+    user: {{ grafana_ha_db_user }}
+    editable: false
+    jsonData:
+      database: {{ grafana_ha_db_name }}
+      sslmode: disable
+      postgresVersion: 1700
+      timescaledb: false
+      maxOpenConns: 5
+    secureJsonData:
+      password: "${GF_HA_DB_PASSWORD}"
+{% endif %}

@@ -5,13 +5,15 @@
       - grafana_db_password | length >= 16
       - grafana_admin_password is defined and grafana_admin_password | length >= 12
       - grafana_secret_key is defined and grafana_secret_key | length >= 32
+      - not (grafana_ha_datasource_enabled | bool) or grafana_ha_db_password | length >= 16
       - >-
         not (grafana_oidc_enabled | bool)
         or (grafana_oidc_client_secret is defined and grafana_oidc_client_secret | length >= 32)
     fail_msg: >-
       Set postgres_password_grafana, grafana_admin_password (>= 12 chars),
       grafana_secret_key (>= 32 chars) and, with grafana_oidc_enabled,
-      grafana_oidc_client_secret (>= 32 chars) in SOPS.
+      grafana_oidc_client_secret (>= 32 chars) and, with grafana_ha_datasource_enabled,
+      postgres_password_grafana_ha_ro in SOPS.
     quiet: true
   no_log: true
 
@@ -44,6 +46,44 @@
   register: grafana_env
   no_log: true
 
+# Provisioning (data sources, dashboard provider) and dashboards hold no secrets.
+- name: Create the Grafana provisioning directories
+  ansible.builtin.file:
+    path: "{{ grafana_project_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - provisioning
+    - provisioning/datasources
+    - provisioning/dashboards
+    - provisioning/plugins
+    - provisioning/alerting
+    - dashboards
+
+- name: Write Grafana provisioning files
+  ansible.builtin.template:
+    src: "provisioning/{{ item }}.yml.j2"
+    dest: "{{ grafana_project_dir }}/provisioning/{{ item }}/homelab.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - datasources
+    - dashboards
+  register: grafana_provisioning
+
+# Picked up by the dashboard provider without a restart.
+- name: Copy Grafana dashboards
+  ansible.builtin.copy:
+    src: dashboards/
+    dest: "{{ grafana_project_dir }}/dashboards/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+
 - name: Write Grafana compose file
   ansible.builtin.template:
     src: compose.yml.j2
@@ -58,7 +98,7 @@
   community.docker.docker_compose_v2:
     project_src: "{{ grafana_project_dir }}"
     state: present
-    recreate: "{{ 'always' if grafana_env is changed else 'auto' }}"
+    recreate: "{{ 'always' if (grafana_env is changed or grafana_provisioning is changed) else 'auto' }}"
     wait: true
     wait_timeout: 180
   when: not (ansible_check_mode and grafana_project is changed)
