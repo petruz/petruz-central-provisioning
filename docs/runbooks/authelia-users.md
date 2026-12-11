@@ -54,15 +54,40 @@ make apply ENV=test LIMIT=test-edge TAGS=authelia
 
 ## Reset a user's 2FA (lost phone or key)
 
+Run the steps on `edge` one at a time (not as one pasted block: a step fails when the user has no
+device of that kind, which is fine but would stop a script).
+
 ```bash
 ssh test@192.168.13.100
 cd /opt/authelia
-sudo docker compose exec authelia authelia storage user totp delete <username> --config /config/configuration.yml
-sudo docker compose exec authelia authelia storage user webauthn delete <username> --all --config /config/configuration.yml
 ```
 
-The user enrols again at the next login. Each command fails with "no ... configuration for user" when
-there was nothing to delete; that is fine.
+1. Authenticator app (TOTP):
+
+   ```bash
+   sudo docker compose exec -T authelia authelia storage user totp delete <username> --config /config/configuration.yml
+   ```
+
+   Expected: `Successfully deleted TOTP configuration for user '<username>'`, or
+   `no TOTP configuration for user` when there was none.
+
+2. Security keys (WebAuthn): list them, and delete only if there are any:
+
+   ```bash
+   sudo docker compose exec -T authelia authelia storage user webauthn list <username> --config /config/configuration.yml
+   sudo docker compose exec -T authelia authelia storage user webauthn delete <username> --all --config /config/configuration.yml
+   ```
+
+   `user '<username>' has no WebAuthn credentials` from `list` means there is nothing to delete.
+
+3. End open sessions (they survive the reset, e.g. on the lost phone). Sessions are kept in memory, so a
+   restart logs **everybody** out:
+
+   ```bash
+   sudo docker compose restart
+   ```
+
+The user registers a device again at the next login ("Enrol 2FA" above).
 
 ## Locked out by too many attempts
 
