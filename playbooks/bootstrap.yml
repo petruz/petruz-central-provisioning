@@ -4,7 +4,7 @@
 # existing sudo user. With root, re-run after root login is disabled with
 # `make bootstrap ENV=<env> EXTRA="-e bootstrap_initial_user=<admin>"`.
 - name: Bootstrap hosts
-  hosts: all
+  hosts: all:!haos
   gather_facts: false
   vars:
     ansible_user: "{{ bootstrap_initial_user }}"
