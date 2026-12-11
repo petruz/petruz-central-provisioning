@@ -190,7 +190,8 @@ Public URLs come from `homelab_public_urls` in `inventories/<env>/group_vars/all
 - **Firewall**: Docker publishes ports through NAT, which bypasses the input chain. A `forward` chain in
   the `inet homelab` table drops new connections to published ports unless they come from
   `common_published_ports_allowed_cidrs`: on `apps`, only the `edge` VM.
-- **Accounts**: no open signups. Vaultwarden users are invited from `/admin`. Mealie starts with a default
+- **Accounts**: no open signups. Vaultwarden users are invited from `/admin`; settings saved there are
+  discarded at the next apply (change them in the role). Mealie starts with a default
   admin (`changeme@example.com` / `MyPassword`): change it at first login.
 - **Direct access** (bypassing `edge`, e.g. while debugging): use an SSH tunnel,
   `ssh -L 8080:localhost:8080 <admin>@<apps host>`, then open `http://localhost:8080`.

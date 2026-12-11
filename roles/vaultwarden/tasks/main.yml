@@ -47,13 +47,22 @@
     group: root
     mode: "0644"
 
+# Settings saved in the /admin panel go to config.json, which overrides app.env (it
+# kept a stale DOMAIN once). Ansible owns the settings: the file is removed and the
+# container recreated; /admin is for users and invitations, which live in the database.
+- name: Remove settings saved from the admin panel
+  ansible.builtin.file:
+    path: "{{ vaultwarden_data_dir }}/config.json"
+    state: absent
+  register: vaultwarden_admin_config
+
 # Make sure a changed environment file always recreates the container. In check mode
 # a first deploy is skipped: the project directory does not exist yet.
 - name: Start Vaultwarden
   community.docker.docker_compose_v2:
     project_src: "{{ vaultwarden_project_dir }}"
     state: present
-    recreate: "{{ 'always' if vaultwarden_env is changed else 'auto' }}"
+    recreate: "{{ 'always' if (vaultwarden_env is changed or vaultwarden_admin_config is changed) else 'auto' }}"
     wait: true
     wait_timeout: 180
   when: not (ansible_check_mode and vaultwarden_project is changed)

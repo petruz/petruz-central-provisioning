@@ -142,6 +142,7 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 29 | `homelab_public_urls` is the single source for app base URLs, Caddy sites and Authelia rules; Caddy sends the public host:port as `X-Forwarded-Host` to Authelia | One place per environment; return URLs keep the non-standard test port |
 | 30 | Authelia as OIDC provider for Mealie and Grafana (auto-redirect, implicit consent, PKCE); accounts linked by email; Authelia group `admins` maps to app admin. Forward auth stays in front | Real single sign-on without giving up the 2FA gate; local logins remain as fallback (`/login?direct=1`, `/login?disableAutoLogin=true`) |
 | 31 | OIDC client secrets are written as `$plaintext$` in Authelia's config (root, 0600) | Ansible on the controller cannot render a stable PBKDF2 digest (no passlib); the same file already holds stronger secrets. Authelia logs a warning about it |
+| 32 | The vaultwarden role deletes `/srv/vaultwarden/config.json` (settings saved in `/admin`) and recreates the container | That file overrides `app.env` and silently kept a stale `DOMAIN`; Ansible stays the only source of settings. `/admin` is used for users and invitations only |
 
 ## Open questions
 
