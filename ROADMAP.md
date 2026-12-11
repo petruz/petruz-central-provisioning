@@ -69,13 +69,24 @@ changed) on 2026-12-05.
 
 ## Phase 4: Edge VM (`edge`)
 
-- [ ] Role `caddy`: stock Caddy image, Cloudflare Origin CA certificate (key from SOPS), reverse proxy rules
+- [x] Role `caddy`: stock Caddy image, Cloudflare Origin CA certificate (key from SOPS), reverse proxy rules
       for the services, Cloudflare SSL mode Full (strict).
-- [ ] Role `authelia`: Compose stack, PostgreSQL storage, users file or hashes from SOPS, 2FA, access rules.
-- [ ] Forward-auth wiring between Caddy and Authelia; protect apps that need it.
-- [ ] Backup role extended to `edge`.
+      (Caddy 2.11.9, only 443 published, open to Cloudflare ranges + LAN; test on `-test` names via port 8443.)
+- [x] Role `authelia`: Compose stack, PostgreSQL storage, users file or hashes from SOPS, 2FA, access rules.
+      (Authelia 4.39.28, users from SOPS, TOTP/WebAuthn, filesystem notifier, default policy deny.)
+- [x] Forward-auth wiring between Caddy and Authelia; protect apps that need it.
+      (Mealie, Grafana and Vaultwarden `/admin` need 2FA; plus OIDC single sign-on for Mealie and Grafana.)
+- [x] Backup role extended to `edge`.
+      (`restic-edge`, first snapshot 2026-12-11.)
 
 **Done when**: a test hostname reaches each service through Caddy with Authelia login.
+
+Verified on `test` (2026-12-11): every `-test` hostname answers through Cloudflare (Full strict) with the
+Origin CA certificate; Mealie and Grafana open after one Authelia login with 2FA (SSO, existing accounts
+linked by email, admin role from the `admins` group); Vaultwarden is reachable for clients, `/admin` is
+behind Authelia; Authelia logs the real client IP. Published ports on `apps` accept only `edge`
+(`test-db` -> `apps:8080/9000/3000` times out, 2026-12-05). `docs/runbooks/authelia-users.md`: 2FA
+reset and re-enrolment rehearsed on `test` (2026-12-11). Second `apply` on `edge` and `apps`: `changed=0`.
 
 ## Phase 5: Home Assistant integration
 
@@ -109,6 +120,6 @@ Per service, one at a time, with a rollback plan:
 
 ## Open items to resolve during the phases
 
-- Public exposure vs LAN-only (Cloudflare proxy or Tunnel), decided before phase 4.
+- ~~Public exposure vs LAN-only~~: Cloudflare proxy + router port forward (decision 25, phase 4).
 - VM sizing per environment, decided in phase 0.
 - Exact HA backup strategy, decided in phase 5.
