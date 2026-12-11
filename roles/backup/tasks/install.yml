@@ -35,6 +35,7 @@
     cmd: bunzip2 --keep --stdout restic.bz2 > restic.tmp && chmod 0755 restic.tmp && mv restic.tmp restic
     chdir: "/usr/local/lib/restic/{{ backup_restic_version }}"
     creates: "/usr/local/lib/restic/{{ backup_restic_version }}/restic"
+  when: not (ansible_check_mode and backup_install_dirs is changed)
 
 - name: Download rclone
   ansible.builtin.get_url:
