@@ -9,8 +9,9 @@ firewall). Everything below is done by the human, in Proxmox and in the HA UI. E
 
 Prod keeps its existing HAOS VM. On the test Proxmox:
 
-1. Download the latest `haos_ova-<version>.qcow2.xz` from
-   https://github.com/home-assistant/operating-system/releases (18.5 on 2026-12-11) and unpack it with `xz -d`.
+1. Download `haos_ova-<version>.qcow2.xz` from the newest stable release that has one on
+   https://github.com/home-assistant/operating-system/releases (18.4 on 2026-12-16; some releases,
+   such as 18.5, only ship Raspberry Pi / Yellow images) and unpack it with `xz -d`.
 2. Create a VM without a disk: machine `q35`, BIOS `OVMF (UEFI)` with an EFI disk and **without**
    pre-enrolled keys, 2 vCPU, 4 GB RAM, network on the LAN bridge.
 3. Import and attach the disk, then make it the boot disk:
