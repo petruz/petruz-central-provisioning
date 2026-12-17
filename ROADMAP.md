@@ -90,10 +90,10 @@ reset and re-enrolment rehearsed on `test` (2026-12-11). Second `apply` on `edge
 
 ## Phase 5: Home Assistant integration
 
-- [ ] HAOS VM on `test` (or a copy of the prod one): point the recorder at the PostgreSQL `homeassistant`
+- [x] HAOS VM on `test` (or a copy of the prod one): point the recorder at the PostgreSQL `homeassistant`
       database; set `purge_keep_days`.
-- [ ] Verify HA behavior when `db` is down; document it in a runbook.
-- [ ] Grafana datasource on the HA database with the read-only role; first dashboards (provisioned from files in git).
+- [x] Verify HA behavior when `db` is down; document it in a runbook.
+- [x] Grafana datasource on the HA database with the read-only role; first dashboards (provisioned from files in git).
 - [ ] Decide whether to unify HA backups into restic or keep the current Google Drive mechanism.
 
 **Done when**: Grafana shows historical HA data and the recorder database is part of the nightly backup.

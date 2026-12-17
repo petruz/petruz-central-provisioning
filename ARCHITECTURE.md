@@ -143,11 +143,10 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 30 | Authelia as OIDC provider for Mealie and Grafana (auto-redirect, implicit consent, PKCE); accounts linked by email; Authelia group `admins` maps to app admin. Forward auth stays in front | Real single sign-on without giving up the 2FA gate; local logins remain as fallback (`/login?direct=1`, `/login?disableAutoLogin=true`) |
 | 31 | OIDC client secrets are written as `$plaintext$` in Authelia's config (root, 0600) | Ansible on the controller cannot render a stable PBKDF2 digest (no passlib); the same file already holds stronger secrets. Authelia logs a warning about it |
 | 32 | The vaultwarden role deletes `/srv/vaultwarden/config.json` (settings saved in `/admin`) and recreates the container | That file overrides `app.env` and silently kept a stale `DOMAIN`; Ansible stays the only source of settings. `/admin` is used for users and invitations only |
+| 33 | HA recorder on `db` with `purge_keep_days: 30`, `db_max_retries: 60`, `db_retry_wait: 10` | Detailed history for a month, hourly statistics forever. A `db` outage only leaves a gap in history; at HA startup the recorder waits up to 10 minutes for `db` instead of giving up after 30 s (tested, `docs/runbooks/home-assistant.md`) |
 
 ## Open questions
 
-- Home Assistant recorder on `db`: HA depends on `db` for history. Verify behavior when `db` is down
-  and set a sensible `purge_keep_days` to keep the database size under control.
 - Exact VM sizing (CPU/RAM/disk) for `test` and `prod`.
 - IP plan and domain names. `test` is set (`192.168.13.100-102`, LAN `192.168.12.0/22`, local domain
   and public domain `petruz-central.it`); all of `prod` is still `CHANGE_ME`.

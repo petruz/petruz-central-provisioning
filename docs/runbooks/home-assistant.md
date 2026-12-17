@@ -51,7 +51,12 @@ Prod keeps its existing HAOS VM. On the test Proxmox:
      db_url: !secret recorder_db_url
      # Detailed history; hourly long-term statistics are kept forever anyway.
      purge_keep_days: 30
+     # Wait up to 10 minutes for db at startup (default 10 x 3 s, then the recorder stays off).
+     db_max_retries: 60
+     db_retry_wait: 10
    ```
+
+   The retry settings matter: see [section 4](#4-when-db-is-down).
 
 5. Settings > System > Repairs > "Restart Home Assistant" (or Developer tools > YAML > Check configuration,
    then Restart).
@@ -75,3 +80,42 @@ The "Home Assistant" folder in Grafana (provisioned from `roles/grafana/files/da
 Dashboards cannot be edited in the UI. To change one: edit it in the UI, "Export > Export as JSON"
 (not for sharing externally), save it over the file in `roles/grafana/files/dashboards/`, apply
 `TAGS=grafana`.
+
+## 4. When `db` is down
+
+Tested on `test` (2026-12-17) by stopping `postgresql@17-main` on `db`.
+
+**`db` goes down while HA runs** (restart, crash, maintenance):
+
+- HA keeps working: automations, dashboards and device control are not affected.
+- The recorder logs `Unhandled database error while processing task ...` for every event and
+  `Error executing query ... Connection refused`.
+- When `db` is back, the recorder reconnects by itself within seconds. No HA restart needed.
+- **Everything that happened during the outage is lost** (no buffering): History, Logbook and Grafana
+  show a gap. Long-term statistics for that hour are computed from the states that were recorded.
+
+**HA starts while `db` is down** (e.g. power loss, HAOS boots before `db`):
+
+- The recorder retries the connection `db_max_retries` times, `db_retry_wait` seconds apart. With the
+  defaults (10 x 3 s) it gives up after ~30 s with `Recorder setup failed, recorder shutting down`,
+  and **History, Logbook and Energy fail to load** too (they depend on it).
+- It does **not** recover when `db` comes back: nothing is recorded until HA is restarted. That is why
+  section 2 sets `db_max_retries: 60` and `db_retry_wait: 10` (10 minutes). Tested: HA's UI starts
+  normally meanwhile; `db` back after 2 minutes, recording resumed 16 s later and History, Logbook
+  and Energy loaded, no restart.
+- Prefer starting `db` before HAOS on the Proxmox host: VM Options > "Start/Shutdown order" (lower
+  number for `db`) and a "Startup delay" on `db`.
+
+**Recover**:
+
+1. Make sure `db` is up: `ssh test@192.168.13.101 systemctl is-active postgresql@17-main`.
+2. In HA: Settings > System > Logs, search `recorder`. If it shows `Recorder setup failed`, or History
+   shows no new data, restart HA (Settings > System > top-right menu > Restart Home Assistant).
+3. Verify the newest recorded state is recent:
+
+   ```bash
+   ssh test@192.168.13.101 "sudo -u postgres psql -d homeassistant -Atc \"select to_timestamp(max(last_updated_ts)) from states\""
+   ```
+
+**Planned `db` maintenance**: expect a gap in HA history for the duration. Nothing to do on HA if it
+stays running; check step 3 afterwards.
