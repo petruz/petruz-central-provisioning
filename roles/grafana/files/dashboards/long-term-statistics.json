@@ -156,7 +156,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "time_series",
-          "rawSql": "SELECT date_trunc('day', t) AS \"time\", metric, sum(delta) AS value FROM ( SELECT to_timestamp(st.start_ts) AS t, sm.statistic_id AS metric, st.sum - lag(st.sum) OVER (PARTITION BY st.metadata_id ORDER BY st.start_ts) AS delta FROM statistics st JOIN statistics_meta sm ON sm.id = st.metadata_id WHERE sm.statistic_id IN ($statistic) AND st.sum IS NOT NULL AND $__unixEpochFilter(st.start_ts) ) d WHERE delta IS NOT NULL GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT date_trunc('day', t) AS \"time\", metric, sum(delta) AS value FROM ( SELECT to_timestamp(st.start_ts) AS t, sm.statistic_id AS metric, st.sum - coalesce(lag(st.sum) OVER (PARTITION BY st.metadata_id ORDER BY st.start_ts), 0) AS delta FROM statistics st JOIN statistics_meta sm ON sm.id = st.metadata_id WHERE sm.statistic_id IN ($statistic) AND st.sum IS NOT NULL ) d WHERE $__timeFilter(t) GROUP BY 1, 2 ORDER BY 1"
         }
       ],
       "fieldConfig": {
