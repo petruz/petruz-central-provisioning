@@ -29,7 +29,7 @@ Backups are encrypted client-side before leaving the LAN; Google Drive only sees
 | `db`   | All databases: Vaultwarden, Mealie, Authelia, Grafana, Home Assistant recorder; plus roles (globals, without passwords) | `postgres-dump.timer` (02:00): `pg_dump -Fc` per database into `/var/backups/postgres/`, then restic |
 | `apps` | `/srv/vaultwarden/` (attachments, sends, RSA keys; not `icon_cache`), `/srv/mealie/`, `/srv/grafana/` (not `plugins`); Compose files are in git | restic on the paths at 02:30, stop-free (the databases are on `db`); helper `restic-apps` |
 | `edge` | `/srv/authelia/` (notification file), `/srv/caddy/` (Caddy state); configuration is rebuilt from git + SOPS, Authelia's users' 2FA devices are in the `authelia` database on `db` | restic on the paths at 02:30; helper `restic-edge` |
-| `haos` | Home Assistant backups                                                            | Existing Google Drive mechanism for now; unify later |
+| `haos` | Home Assistant configuration, add-ons and folders (not the recorder history, which is on `db`) | HA's built-in automatic backups at 04:45, encrypted, kept 7, local + Google Drive; pinged to healthchecks.io by an HA automation (`docs/runbooks/home-assistant.md` section 5) |
 
 Not backed up: Docker images, anything reproducible from git, the OS itself.
 VM-level backups (Proxmox vzdump) are optional and not part of phase 1.
@@ -54,6 +54,9 @@ VM-level backups (Proxmox vzdump) are optional and not part of phase 1.
 - The OAuth client is a **Desktop app** client, scope `drive.file` (rclone only sees what it created).
   Publishing the consent screen to production requires an app name, support email, home page and
   privacy policy URL on an **authorized domain** (`petruz-central.it`); no logo, so no verification.
+- Home Assistant uploads its backups with its **own** OAuth client (type **Web application**, redirect URI
+  `https://my.home-assistant.io/redirect/oauth`) in the same Google Cloud project; same production
+  consent screen requirement.
 - Optional later: a second copy (USB disk or NAS) to follow a 3-2-1 strategy.
 
 ## Restore procedures
@@ -111,7 +114,8 @@ Database and files together: `docs/runbooks/restore-app.md` (tested on `test`).
 ### Total loss
 
 Follow `SECRETS.md` ("Recovery from zero") first to regain access to the secrets, then rebuild in order:
-`db` -> `edge` -> `apps` -> Home Assistant (restore its backup from Google Drive).
+`db` -> `edge` -> `apps` -> Home Assistant (restore its backup from Google Drive with `haos_backup_encryption_key`, see
+`docs/runbooks/home-assistant.md` section 5).
 
 ## Verification checklist
 

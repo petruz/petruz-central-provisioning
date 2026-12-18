@@ -94,7 +94,8 @@ reset and re-enrolment rehearsed on `test` (2026-12-11). Second `apply` on `edge
       database; set `purge_keep_days`.
 - [x] Verify HA behavior when `db` is down; document it in a runbook.
 - [x] Grafana datasource on the HA database with the read-only role; first dashboards (provisioned from files in git).
-- [ ] Decide whether to unify HA backups into restic or keep the current Google Drive mechanism.
+- [x] Decide whether to unify HA backups into restic or keep the current Google Drive mechanism:
+      keep HA's built-in backups to Google Drive, monitored by healthchecks.io (decision 34).
 
 **Done when**: Grafana shows historical HA data and the recorder database is part of the nightly backup.
 

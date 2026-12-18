@@ -119,3 +119,88 @@ Tested on `test` (2026-12-17) by stopping `postgresql@17-main` on `db`.
 
 **Planned `db` maintenance**: expect a gap in HA history for the duration. Nothing to do on HA if it
 stays running; check step 3 afterwards.
+
+## 5. Backups (HA's own, to Google Drive)
+
+HA backs itself up with its built-in backup feature: configuration, add-ons and folders, encrypted, to
+local storage and Google Drive. The recorder history is **not** in these backups: it lives in the
+`homeassistant` database on `db` and is covered by the nightly dump + restic (`BACKUP.md`).
+
+1. **Google OAuth client** (once per Google Cloud project): Google Cloud Console > APIs & Services >
+   Credentials > Create OAuth client ID > **Web application**, authorized redirect URI
+   `https://my.home-assistant.io/redirect/oauth`. The consent screen must be "In production" (see
+   `BACKUP.md`, Google Drive caveats), or the token expires after 7 days.
+2. **Google Drive integration**: Settings > Devices & services > Add integration > Google Drive, enter
+   the client ID and secret, sign in with Google.
+3. **Backup settings**: Settings > System > Backups > "Set up backups" (later: Backup settings):
+   - Automatic backups: **daily at 04:45** (after the restic jobs at 02:00-02:30).
+   - Retention: **7** backups.
+   - Data: Home Assistant settings, all add-ons, all folders (media, share, ssl).
+   - Locations: **This system** and **Google Drive**.
+   - Encryption: on. HA generates the key (`XXXX-XXXX-...`) and offers the emergency kit.
+4. **Encryption key**: copy it from HA (Backup settings > Encryption key > Show) into SOPS, without
+   leaving it in the shell history, and into the break-glass kit (`SECRETS.md`). Without it no HA
+   backup can be restored.
+
+   ```bash
+   read -rs -p 'HA backup key: ' K; echo
+   printf '"%s"' "$K" | mise exec -- sops set --value-stdin inventories/test/group_vars/all/secrets.sops.yml '["haos_backup_encryption_key"]'; unset K
+   ```
+5. **healthchecks.io**: create a check `<env>-haos-backup` (period 1 day, grace 3 hours, time zone
+   Europe/Rome, Telegram integration). Add its ping URL three times to `/homeassistant/secrets.yaml`:
+
+   ```yaml
+   healthchecks_ha_backup_start: https://hc-ping.com/<uuid>/start
+   healthchecks_ha_backup_success: https://hc-ping.com/<uuid>
+   healthchecks_ha_backup_fail: https://hc-ping.com/<uuid>/fail
+   ```
+
+   and to `/homeassistant/configuration.yaml` (a restart is needed the first time `rest_command` is added):
+
+   ```yaml
+   # Pings for the healthchecks.io check of automatic backups (automation "Backup: ping healthchecks.io").
+   rest_command:
+     healthchecks_ha_backup_start:
+       url: !secret healthchecks_ha_backup_start
+     healthchecks_ha_backup_success:
+       url: !secret healthchecks_ha_backup_success
+     healthchecks_ha_backup_fail:
+       url: !secret healthchecks_ha_backup_fail
+   ```
+
+6. **Automation**: Settings > Automations > Create > three-dot menu > Edit in YAML, paste, save:
+
+   ```yaml
+   alias: "Backup: ping healthchecks.io"
+   description: Reports automatic backups to healthchecks.io (start, success, fail).
+   mode: queued
+   triggers:
+     - trigger: state
+       entity_id: event.backup_automatic_backup
+   conditions:
+     - condition: template
+       value_template: "{{ trigger.to_state.state not in ['unknown', 'unavailable'] }}"
+   actions:
+     - choose:
+         - conditions: "{{ trigger.to_state.attributes.event_type == 'in_progress' }}"
+           sequence:
+             - action: rest_command.healthchecks_ha_backup_start
+         - conditions: "{{ trigger.to_state.attributes.event_type == 'completed' }}"
+           sequence:
+             - action: rest_command.healthchecks_ha_backup_success
+         - conditions: "{{ trigger.to_state.attributes.event_type == 'failed' }}"
+           sequence:
+             - action: rest_command.healthchecks_ha_backup_fail
+   ```
+
+   A backup fires several `in_progress` events (one per stage): several `/start` pings are harmless.
+7. **Test**: Developer tools > Actions > `backup.create_automatic` > Perform action. Check: Settings >
+   System > Backups lists a new encrypted backup on both locations; the automation's traces show the
+   start and success pings; the healthchecks.io check is green. Manual backups ("Backup now") do not
+   trigger the automation; only automatic ones are monitored.
+
+**Restore** (HA lost or rebuilt): install HAOS (section 1, without the Demo integration on prod), and in
+the onboarding screen choose "Restore from backup" > Google Drive (or upload the file downloaded from
+Drive), enter the encryption key from SOPS. The restored `secrets.yaml` still points the recorder at
+`db`, so history continues. On `test` this is rehearsed only with a `test` backup: never restore a prod
+backup on test (section 1).

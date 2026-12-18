@@ -144,6 +144,7 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 31 | OIDC client secrets are written as `$plaintext$` in Authelia's config (root, 0600) | Ansible on the controller cannot render a stable PBKDF2 digest (no passlib); the same file already holds stronger secrets. Authelia logs a warning about it |
 | 32 | The vaultwarden role deletes `/srv/vaultwarden/config.json` (settings saved in `/admin`) and recreates the container | That file overrides `app.env` and silently kept a stale `DOMAIN`; Ansible stays the only source of settings. `/admin` is used for users and invitations only |
 | 33 | HA recorder on `db` with `purge_keep_days: 30`, `db_max_retries: 60`, `db_retry_wait: 10` | Detailed history for a month, hourly statistics forever. A `db` outage only leaves a gap in history; at HA startup the recorder waits up to 10 minutes for `db` instead of giving up after 30 s (tested, `docs/runbooks/home-assistant.md`) |
+| 34 | Home Assistant keeps its built-in backups (daily, encrypted, 7 kept, local + Google Drive), monitored by an HA automation pinging healthchecks.io; not unified into restic | HAOS is an appliance without restic; its backups restore in one step from the onboarding screen. The recorder history is already in restic through the `db` dumps |
 
 ## Open questions
 
