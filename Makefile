@@ -7,6 +7,7 @@
 #   EXTRA='-e foo=bar' passes extra arguments to ansible-playbook
 #   make restore ENV=test SERVICE=mealie [SOURCE=local]  # DESTRUCTIVE: drops and restores one database
 #   make apply  ENV=prod CONFIRM=yes            # prod: only after `make check ENV=prod` was reviewed
+#   make secrets-init ENV=prod                  # create/complete the env's secrets file (random values + placeholders)
 
 ENV     ?= test
 TAGS    ?=
@@ -21,7 +22,7 @@ INVENTORY := inventories/$(ENV)/hosts.yml
 ARGS      := -i $(INVENTORY) $(if $(TAGS),--tags $(TAGS)) $(if $(LIMIT),--limit $(LIMIT)) $(EXTRA)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint syntax check apply bootstrap restore guard-env guard-prod
+.PHONY: help setup lint syntax check apply bootstrap restore secrets-init guard-env guard-prod
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -51,6 +52,9 @@ restore: guard-env guard-prod ## Restore one database: SERVICE=<db> [SOURCE=rest
 	@test -n "$(SERVICE)" || { echo "Set SERVICE=<database>"; exit 1; }
 	$(RUN) ansible-playbook $(ARGS) playbooks/restore.yml \
 		-e restore_service=$(SERVICE) -e restore_source=$(SOURCE) -e restore_confirm=$(CONFIRM)
+
+secrets-init: guard-env ## Create/complete ENV's secrets.sops.yml: random secrets + CHANGE_ME placeholders
+	$(RUN) python scripts/secrets-init.py $(ENV)
 
 guard-env:
 	@test -f $(INVENTORY) || { echo "Unknown ENV '$(ENV)': $(INVENTORY) not found"; exit 1; }

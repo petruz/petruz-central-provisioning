@@ -1,6 +1,39 @@
 ---
 # Main playbook: `make check|apply ENV=<env> [TAGS=...] [LIMIT=...]`.
 # Hosts must have been bootstrapped first (playbooks/bootstrap.yml).
+
+# Refuse to run while a secret still has the CHANGE_ME placeholder written by
+# `make secrets-init`. Checks values in memory, prints key names only.
+- name: Preflight
+  hosts: all:!haos
+  gather_facts: false
+  tags: [always]
+  vars:
+    site_secrets_file: "{{ inventory_dir }}/group_vars/all/secrets.sops.yml"
+  tasks:
+    - name: Find secrets still set to CHANGE_ME
+      ansible.builtin.set_fact:
+        site_placeholder_secrets: >-
+          {%- set ns = namespace(names=[]) -%}
+          {%- set names = (lookup('ansible.builtin.file', site_secrets_file) | from_yaml).keys() -%}
+          {%- for name in names | reject('equalto', 'sops') -%}
+          {%-   if 'CHANGE_ME' in (lookup('ansible.builtin.vars', name) | to_json) -%}
+          {%-     set ns.names = ns.names + [name] -%}
+          {%-   endif -%}
+          {%- endfor -%}
+          {{ ns.names }}
+      run_once: true
+      no_log: true
+      when: site_secrets_file is file
+
+    - name: Check that no secret is a placeholder
+      ansible.builtin.assert:
+        that: site_placeholder_secrets | default([]) | length == 0
+        fail_msg: >-
+          Still CHANGE_ME in {{ site_secrets_file }}: {{ site_placeholder_secrets | default([]) | join(', ') }}.
+          Fill them with `sops edit` (SECRETS.md).
+        quiet: true
+      run_once: true
 - name: Base configuration
   hosts: all:!haos
   become: true

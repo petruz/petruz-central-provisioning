@@ -92,6 +92,10 @@ printf '"%s"' "$(openssl rand -hex 32)" \
   | mise exec -- sops set --value-stdin inventories/test/group_vars/all/secrets.sops.yml '["postgres_password_mealie"]'
 ```
 
+For a new environment, `make secrets-init ENV=<env>` creates the file: it generates every random secret
+straight into it (never shown) and writes `CHANGE_ME` for the ones you set yourself (`sops edit`).
+`make check`/`make apply` refuse to run while a `CHANGE_ME` is left. Running it again only adds missing keys.
+
 Use `sops edit <file>` to edit a file interactively. Every secret is listed (names only, never values)
 in [SECRETS.md](SECRETS.md).
 
@@ -291,6 +295,7 @@ make syntax ENV=test                        # syntax check, no host contact
 make check  ENV=test [TAGS=postgres] [LIMIT=db]
 make apply  ENV=test [TAGS=postgres] [LIMIT=db]
 make apply  ENV=prod CONFIRM=yes            # only after reviewing `make check ENV=prod`
+make secrets-init ENV=prod                  # create/complete the secrets file (random values + CHANGE_ME)
 EXTRA='-e var=value'                        # extra arguments for ansible-playbook
 ```
 
