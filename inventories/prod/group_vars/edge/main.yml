@@ -26,9 +26,8 @@ cloudflare_ip_ranges:
   - 2c0f:f248::/32
 
 # --- common ---
-# Caddy's published port 443: Cloudflare (proxied traffic) and the LAN.
-# CHANGE_ME: the prod LAN CIDR.
-common_published_ports_allowed_cidrs: "{{ ['CHANGE_ME'] + cloudflare_ip_ranges }}"
+# Caddy's published port 443: Cloudflare (proxied traffic) and the LAN (direct tests).
+common_published_ports_allowed_cidrs: "{{ ['192.168.12.0/22'] + cloudflare_ip_ranges }}"
 
 # --- backup ---
 backup_wrapper_name: restic-edge
