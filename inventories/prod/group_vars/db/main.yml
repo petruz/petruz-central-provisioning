@@ -10,9 +10,9 @@ postgres_databases:
     clients: "{{ groups['apps'] }}"
   - name: authelia
     clients: "{{ groups['edge'] }}"
-  # Home Assistant recorder. The HAOS host is added as a client in phase 5.
+  # Home Assistant recorder (configured in HA itself, see docs/runbooks/home-assistant.md).
   - name: homeassistant
-    clients: []
+    clients: "{{ groups['haos'] }}"
 
 postgres_readonly_roles:
   # Grafana reads Home Assistant history.

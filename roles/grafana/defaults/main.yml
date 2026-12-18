@@ -25,6 +25,14 @@ grafana_oidc_url: "{{ homelab_public_urls.authelia }}"
 grafana_oidc_client_id: grafana
 grafana_oidc_admin_group: admins
 
+# Home Assistant history: PostgreSQL data source on the recorder database (read-only
+# role grafana_ha_ro), and the dashboards in files/dashboards/, both provisioned from
+# files (not editable in the UI: change them in git). Password: postgres_password_grafana_ha_ro.
+grafana_ha_datasource_enabled: true
+grafana_ha_db_name: homeassistant
+grafana_ha_db_user: grafana_ha_ro
+grafana_ha_db_password: "{{ postgres_password_grafana_ha_ro }}"
+
 # Central PostgreSQL on db: database and role "grafana", password postgres_password_grafana.
 grafana_db_host: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"
 grafana_db_port: 5432

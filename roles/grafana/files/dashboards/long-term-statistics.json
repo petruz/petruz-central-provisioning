@@ -1,0 +1,178 @@
+{
+  "uid": "ha-long-term-statistics",
+  "title": "Long-term statistics",
+  "description": "Hourly statistics Home Assistant keeps forever (sensors with a state_class).",
+  "tags": [
+    "home-assistant"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "statistic",
+        "label": "Statistic",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "homeassistant"
+        },
+        "query": "SELECT statistic_id FROM statistics_meta ORDER BY 1",
+        "definition": "SELECT statistic_id FROM statistics_meta ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": false,
+        "sort": 1,
+        "current": {},
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Hourly mean",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homeassistant"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homeassistant"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT to_timestamp(st.start_ts) AS \"time\", sm.statistic_id AS metric, st.mean AS value FROM statistics st JOIN statistics_meta sm ON sm.id = st.metadata_id WHERE sm.statistic_id IN ($statistic) AND st.mean IS NOT NULL AND $__unixEpochFilter(st.start_ts) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Hourly min / max",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homeassistant"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homeassistant"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT to_timestamp(st.start_ts) AS \"time\", sm.statistic_id || ' min' AS metric, st.min AS value FROM statistics st JOIN statistics_meta sm ON sm.id = st.metadata_id WHERE sm.statistic_id IN ($statistic) AND st.min IS NOT NULL AND $__unixEpochFilter(st.start_ts) UNION ALL SELECT to_timestamp(st.start_ts), sm.statistic_id || ' max', st.max FROM statistics st JOIN statistics_meta sm ON sm.id = st.metadata_id WHERE sm.statistic_id IN ($statistic) AND st.max IS NOT NULL AND $__unixEpochFilter(st.start_ts) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Daily total (counters, e.g. energy)",
+      "type": "barchart",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homeassistant"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homeassistant"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', t) AS \"time\", metric, sum(delta) AS value FROM ( SELECT to_timestamp(st.start_ts) AS t, sm.statistic_id AS metric, st.sum - coalesce(lag(st.sum) OVER (PARTITION BY st.metadata_id ORDER BY st.start_ts), 0) AS delta FROM statistics st JOIN statistics_meta sm ON sm.id = st.metadata_id WHERE sm.statistic_id IN ($statistic) AND st.sum IS NOT NULL ) d WHERE $__timeFilter(t) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "xTickLabelRotation": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "description": "Difference of the running sum per day; empty for statistics without a sum."
+    }
+  ],
+  "refresh": ""
+}

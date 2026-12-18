@@ -1,0 +1,123 @@
+{
+  "uid": "ha-entity-history",
+  "title": "Entity history",
+  "description": "Recorded states of any entity (detailed history, kept purge_keep_days).",
+  "tags": [
+    "home-assistant"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "entity",
+        "label": "Entity",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "homeassistant"
+        },
+        "query": "SELECT entity_id FROM states_meta ORDER BY 1",
+        "definition": "SELECT entity_id FROM states_meta ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": false,
+        "sort": 1,
+        "current": {},
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Numeric states",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homeassistant"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homeassistant"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT to_timestamp(s.last_updated_ts) AS \"time\", m.entity_id AS metric, s.state::double precision AS value FROM states s JOIN states_meta m ON m.metadata_id = s.metadata_id WHERE m.entity_id IN ($entity) AND $__unixEpochFilter(s.last_updated_ts) AND s.state ~ '^-?[0-9]+(\\.[0-9]+)?$' ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "State changes",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "homeassistant"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "homeassistant"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT to_timestamp(s.last_updated_ts) AS \"time\", m.entity_id AS entity, s.state FROM states s JOIN states_meta m ON m.metadata_id = s.metadata_id WHERE m.entity_id IN ($entity) AND $__unixEpochFilter(s.last_updated_ts) AND s.last_changed_ts IS NULL ORDER BY 1 DESC LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "description": "Rows where the state itself changed (attribute-only updates are left out)."
+    }
+  ],
+  "refresh": ""
+}
