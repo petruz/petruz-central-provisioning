@@ -19,7 +19,7 @@
 	# Vaultwarden logs the client from X-Real-IP.
 	header_up X-Real-IP {client_ip}
 }
-{% for site in caddy_sites %}
+{% for site in caddy_sites + caddy_haos_sites %}
 
 {{ site.url | urlsplit('hostname') }} {
 	import origin_tls

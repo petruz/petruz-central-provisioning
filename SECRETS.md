@@ -82,7 +82,7 @@ Files named `*.sops.yml` inside `group_vars/` or `host_vars/` are decrypted at r
 | `mealie_oidc_client_secret`, `grafana_oidc_client_secret` | authelia, mealie, grafana | Random. Shared by Authelia and the app: after a change apply `TAGS=authelia,mealie,grafana` |
 | `caddy_origin_cert`, `caddy_origin_key` | caddy         | Cloudflare Origin CA certificate and private key (PEM) for `<domain>` and `*.<domain>`, created by the human in the Cloudflare dashboard (SSL/TLS > Origin Server). Valid up to 15 years; rotate by creating a new one, `sops set` both, apply `TAGS=caddy`, then revoke the old one |
 | `vaultwarden_admin_token`            | vaultwarden      | argon2id PHC string (`$argon2id$...`) of the `/admin` token, set by the human: `sudo docker run --rm -it vaultwarden/server:<tag> /vaultwarden hash --preset owasp` on `apps`, keep only the part inside the quotes. Rotate: new hash, apply `TAGS=vaultwarden` |
-| `grafana_admin_password`             | grafana          | Set by the human. Only applied when the `grafana` database is first initialised; later changes: `sudo docker exec -it grafana-grafana-1 grafana cli admin reset-admin-password` |
+| `grafana_admin_password`             | grafana          | Random (`make secrets-init`); read it with `sops edit` for the first local login. Only applied when the `grafana` database is first initialised; later changes: `sudo docker exec -it grafana-grafana-1 grafana cli admin reset-admin-password` |
 | `grafana_secret_key`                 | grafana          | Random (generated with `openssl rand`). Encrypts data source credentials stored in the database: do not change without re-entering them |
 | `restic_password`                    | backup           | **Losing it makes backups unreadable**: it is in the break-glass kit |
 | `rclone_gdrive_config`               | backup           | Full `rclone.conf` text with a `[gdrive]` remote (client id/secret + OAuth token); see `BACKUP.md` for the expiry caveat and the seed/working copy |
@@ -93,6 +93,27 @@ Files named `*.sops.yml` inside `group_vars/` or `host_vars/` are decrypted at r
 | `ssh_*` (only if private keys are needed) | bootstrap   | Prefer none: admin private keys stay on the admin PC; only public keys are in the repo |
 
 Keep this table in sync with the code.
+
+## New environment
+
+```bash
+make secrets-init ENV=prod     # creates inventories/prod/group_vars/all/secrets.sops.yml
+```
+
+`scripts/secrets-init.py` never decrypts anything and never prints a value:
+
+- **Generated** (random, piped straight into `sops`): every `postgres_password_*`, `grafana_secret_key`,
+  `grafana_admin_password`, the Authelia secrets, both OIDC client secrets and `authelia_oidc_jwks_key`
+  (RSA 2048).
+- **`CHANGE_ME` placeholders**, with the structure the roles expect: `restic_password`,
+  `rclone_gdrive_config`, `healthchecks_urls` (one entry per host and job), `caddy_origin_cert`,
+  `caddy_origin_key`, `vaultwarden_admin_token`, `authelia_users`. Fill them with `sops edit <file>`
+  (how to get each value: table above).
+
+Keys already in the file are never changed, so it can run again after a new secret is added to the
+script. `playbooks/site.yml` starts with a preflight that fails, listing key names only, while any value
+still contains `CHANGE_ME`. `haos_backup_encryption_key` is not created: HA generates it
+(`docs/runbooks/home-assistant.md`, section 5).
 
 ## Daily operations
 

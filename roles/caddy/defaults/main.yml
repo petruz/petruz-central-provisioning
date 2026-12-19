@@ -35,3 +35,12 @@ caddy_sites:
   - url: "{{ homelab_public_urls.grafana }}"
     upstream: "{{ caddy_apps_host }}:3000"
     forward_auth: all
+# Home Assistant (HAOS host of the inventory), published when the environment sets
+# homelab_public_urls.homeassistant. No Authelia: the HA apps need HA's own login.
+# HA must trust edge as a proxy (docs/runbooks/home-assistant.md, section 6).
+caddy_haos_port: 8123
+caddy_haos_sites: >-
+  {{ [{'url': homelab_public_urls.homeassistant,
+       'upstream': hostvars[groups['haos'][0]]['ansible_host'] ~ ':' ~ caddy_haos_port}]
+     if homelab_public_urls.homeassistant is defined and (groups['haos'] | default([])) | length > 0
+     else [] }}

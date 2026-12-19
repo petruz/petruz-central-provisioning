@@ -14,27 +14,30 @@ healthchecks_required: true
 ansible_user: "{{ bootstrap_admin_user }}"
 
 # --- bootstrap ---
-# User the fresh Debian 13 template accepts SSH logins for (first run only).
-bootstrap_initial_user: root
-# CHANGE_ME: admin account created on every VM.
-bootstrap_admin_user: CHANGE_ME
-# CHANGE_ME: public keys only (e.g. the content of ~/.ssh/id_ed25519.pub).
+# The VMs are installed with the admin user (key login, NOPASSWD sudo): bootstrap
+# connects as that user. Its installer password stays as the Proxmox console fallback.
+bootstrap_initial_user: petruz
+# Admin account managed on every VM (key-only SSH, NOPASSWD sudo).
+bootstrap_admin_user: petruz
+# Public keys only. This list REPLACES the user's authorized_keys.
 bootstrap_admin_ssh_keys:
-  - "CHANGE_ME"
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOxqKHSNhri9lkvbvZc8oDmINceby3BNtc9baKNrnSEz admin"
 
 # --- common ---
-# CHANGE_ME: timezone. Etc/UTC until decided.
-common_timezone: Etc/UTC
-# CHANGE_ME: DNS resolvers ([] = /etc/resolv.conf not managed).
-common_dns_servers: []
-# CHANGE_ME: local domain for /etc/hosts FQDNs ("" = hostname only).
-common_domain: ""
-# CHANGE_ME: LAN CIDR(s) allowed to reach SSH.
+# Timers run on this clock: the healthchecks.io cron checks must use the same time zone.
+common_timezone: Europe/Rome
+# Fritz!Box first (LAN names), Google as fallback.
+common_dns_servers:
+  - 192.168.15.1
+  - 8.8.8.8
+# Local domain for /etc/hosts FQDNs, same as test.
+common_domain: petruz-central.it
+# LAN allowed to reach SSH.
 common_ssh_allowed_cidrs:
-  - CHANGE_ME
+  - 192.168.12.0/22
 
-# Public domain (Cloudflare DNS + proxy). CHANGE_ME.
-homelab_domain: example.com
+# Public domain (Cloudflare DNS + proxy).
+homelab_domain: petruz-central.it
 # Public URLs served by Caddy on edge (standard port 443). The apps use these as their
 # base URLs, Caddy and Authelia derive hostnames from them.
 homelab_public_urls:
@@ -42,3 +45,4 @@ homelab_public_urls:
   vaultwarden: "https://vault.{{ homelab_domain }}"
   mealie: "https://recipes.{{ homelab_domain }}"
   grafana: "https://grafana.{{ homelab_domain }}"
+  homeassistant: "https://ha.{{ homelab_domain }}"

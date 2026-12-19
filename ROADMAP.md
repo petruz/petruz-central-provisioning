@@ -103,11 +103,17 @@ reset and re-enrolment rehearsed on `test` (2026-12-11). Second `apply` on `edge
 
 Per service, one at a time, with a rollback plan:
 
-- [ ] Prepare prod inventory and secrets (separate from test); create the prod VMs.
-- [ ] `db` first, then `apps`, then `edge`.
-- [ ] Migrate data from the current setup: dump the old PostgreSQL, export/copy Vaultwarden, Mealie and Grafana data.
+- [x] Prepare prod inventory and secrets (separate from test); create the prod VMs.
+      Done 2026-12-19: prod-edge/db/apps at 192.168.13.200-202, secrets via `make secrets-init`.
+- [x] `db` first, then `apps`, then `edge`.
+- [x] Migrate data from the current setup: dump the old PostgreSQL, export/copy Vaultwarden, Mealie and Grafana data.
+      Vaultwarden: JSON export imported into a new account, item counts match. Mealie and Grafana start
+      empty (nothing to keep).
       **Take a verified backup of the current Vaultwarden before touching anything.**
-- [ ] Switch DNS in Cloudflare service by service; keep the old services running until verified.
+- [x] Switch DNS in Cloudflare service by service; keep the old services running until verified.
+      Done in one step: the Fritz!Box port forward 443 now points to prod-edge (rollback: point it back).
+      Home Assistant is published through edge too (decision 35).
+- [ ] Home Assistant recorder on `prod-db` (runbook sections 2 and 4), HA backups (section 5).
 - [ ] Decommission the RKE2 clusters and old Caddy/Authelia server after a stable period.
 
 **Done when**: all services run from this repo on prod, backups are green, and the old stack is switched off.

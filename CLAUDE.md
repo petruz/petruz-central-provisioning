@@ -46,6 +46,7 @@ make bootstrap ENV=test LIMIT=test-db  # first run on a fresh VM, as root
 make check ENV=test        # ansible-playbook --check --diff
 make apply ENV=test        # apply for real (ENV defaults to test)
 make apply ENV=prod TAGS=db LIMIT=db CONFIRM=yes   # prod: only after the rules above
+make secrets-init ENV=prod # create/complete secrets.sops.yml: random secrets + CHANGE_ME placeholders
 ```
 
 `EXTRA="-e var=value"` passes extra arguments to ansible-playbook.
