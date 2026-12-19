@@ -204,3 +204,32 @@ the onboarding screen choose "Restore from backup" > Google Drive (or upload the
 Drive), enter the encryption key from SOPS. The restored `secrets.yaml` still points the recorder at
 `db`, so history continues. On `test` this is rehearsed only with a `test` backup: never restore a prod
 backup on test (section 1).
+
+## 6. Public access through `edge`
+
+Caddy on `edge` publishes HA at `homelab_public_urls.homeassistant` (`https://ha.<domain>` on prod,
+`https://ha-test.<domain>:8443` on test) and proxies to the `haos` host of the inventory on port 8123.
+There is no Authelia in front: the HA apps log in with HA's own accounts (decision 35).
+
+1. HA rejects proxied requests (`400: Bad Request`, log: "A request from a reverse proxy was received")
+   until it trusts `edge`. In `/homeassistant/configuration.yaml`:
+
+   ```yaml
+   http:
+     use_x_forwarded_for: true
+     trusted_proxies:
+       - 192.168.13.200   # prod-edge (test: 192.168.13.100)
+   ```
+
+   If an `http:` block already exists (e.g. for an older proxy), add the address to its
+   `trusted_proxies` list instead. Developer tools > YAML > Check configuration, then restart HA.
+2. Cloudflare: a proxied DNS record for the hostname (`ha`, or `ha-test` on test), like the other services.
+3. Verify from the LAN, before or without DNS changes:
+
+   ```bash
+   curl -sk --resolve ha.petruz-central.it:443:192.168.13.200 -o /dev/null -w '%{http_code}\n' https://ha.petruz-central.it/
+   ```
+
+   `200` means HA answers through `edge`; `400` means step 1 is missing.
+4. In the HA apps and in Settings > System > Network > "Home Assistant URL", the internet URL is
+   the public one above.
