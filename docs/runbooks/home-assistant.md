@@ -211,18 +211,16 @@ Caddy on `edge` publishes HA at `homelab_public_urls.homeassistant` (`https://ha
 `https://ha-test.<domain>:8443` on test) and proxies to the `haos` host of the inventory on port 8123.
 There is no Authelia in front: the HA apps log in with HA's own accounts (decision 35).
 
-1. HA rejects proxied requests (`400: Bad Request`, log: "A request from a reverse proxy was received")
-   until it trusts `edge`. In `/homeassistant/configuration.yaml`:
+1. HA blocks proxied requests (`400: Bad Request`) until it trusts `edge`. Since HA 2026.8 this is
+   set in the UI: Settings > System > Network > **HTTP server**:
+   - **Trust X-Forwarded-For**: on.
+   - **Trusted proxies**: add `192.168.13.200` (prod-edge; test: `192.168.13.100`). Keep any older
+     proxy in the list until it is switched off.
 
-   ```yaml
-   http:
-     use_x_forwarded_for: true
-     trusted_proxies:
-       - 192.168.13.200   # prod-edge (test: 192.168.13.100)
-   ```
-
-   If an `http:` block already exists (e.g. for an older proxy), add the address to its
-   `trusted_proxies` list instead. Developer tools > YAML > Check configuration, then restart HA.
+   Saving restarts HA; afterwards confirm the new settings when HA asks, or it reverts them after
+   5 minutes. Do it from the LAN (`http://<ha-ip>:8123`), not through the proxy being configured.
+   Older versions used an `http:` block (`use_x_forwarded_for`, `trusted_proxies`) in
+   `configuration.yaml`; from 2026.8 HA imports it into the UI once and asks to remove it.
 2. Cloudflare: a proxied DNS record for the hostname (`ha`, or `ha-test` on test), like the other services.
 3. Verify from the LAN, before or without DNS changes:
 
