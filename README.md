@@ -206,7 +206,7 @@ Public URLs come from `homelab_public_urls` in `inventories/<env>/group_vars/all
 2. `inventories/<env>/group_vars/all/main.yml`: its URL in `homelab_public_urls`. An unused name under the
    domain already resolves through Cloudflare.
 3. `roles/caddy/defaults/main.yml`: a site, with `forward_auth: all` unless the app has clients that
-   cannot log in to Authelia. `roles/authelia/defaults/main.yml`: the access rule and, for single sign-on,
+   cannot log in to Authelia. `roles/authelia/defaults/main.yml`: the groups in `authelia_app_access` and, for single sign-on,
    the OIDC client.
 4. Database: an entry in `postgres_databases` (`group_vars/db`). With SQLite, use `backup_sqlite_databases`
    and exclude the live files (`group_vars/apps`).
@@ -223,7 +223,8 @@ Two Compose stacks on a shared Docker network `edge`:
   (`caddy_origin_cert`, `caddy_origin_key`) and proxies every `homelab_public_urls` entry to its app on
   `apps`. The firewall accepts 443 from Cloudflare's IP ranges and the LAN only.
 - **Authelia** (`/opt/authelia`) has no published port. Caddy asks it (`forward_auth`) before Mealie,
-  Grafana, Trilium and Vaultwarden's `/admin`; those need password + 2FA. The rest of Vaultwarden stays open for
+  Grafana, Trilium and Vaultwarden's `/admin`; those need password + 2FA (Mealie: password only for the
+  group `mealie`). Each app is open only to its groups (`authelia_app_access`). The rest of Vaultwarden stays open for
   the Bitwarden apps. Users are in SOPS (`authelia_users`); 2FA devices are in the `authelia` database.
 - **Single sign-on**: Authelia is also the OpenID Connect provider for Mealie and Grafana, so one Authelia
   login opens both. Accounts are matched by email; the Authelia group `admins` makes you admin in each
@@ -232,7 +233,7 @@ Two Compose stacks on a shared Docker network `edge`:
 
 Setup and operations:
 [docs/runbooks/cloudflare-edge.md](docs/runbooks/cloudflare-edge.md) (certificate, DNS, router, one time) and
-[docs/runbooks/authelia-users.md](docs/runbooks/authelia-users.md) (users, 2FA enrolment and reset).
+[docs/runbooks/authelia-users.md](docs/runbooks/authelia-users.md) (family members, groups, 2FA enrolment and reset).
 
 ## Backups
 
