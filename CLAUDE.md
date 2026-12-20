@@ -7,6 +7,8 @@ Read `ARCHITECTURE.md` first. Project documentation, comments and commit message
 
 A **public** Ansible monorepo that deploys a homelab (Proxmox VMs: `edge`, `db`, `apps`, plus HAOS).
 Secrets are encrypted with SOPS + age. Anything committed here is visible to the whole internet.
+`prod` is live and holds real data (passwords, notes, home automation).
+To add an application, follow the checklist in `README.md` ("Add an application").
 
 ## Autonomy and guardrails
 
@@ -45,7 +47,7 @@ make syntax ENV=test       # --syntax-check of all playbooks (no host contact)
 make bootstrap ENV=test LIMIT=test-db  # first run on a fresh VM, as root
 make check ENV=test        # ansible-playbook --check --diff
 make apply ENV=test        # apply for real (ENV defaults to test)
-make apply ENV=prod TAGS=db LIMIT=db CONFIRM=yes   # prod: only after the rules above
+make apply ENV=prod TAGS=postgres LIMIT=db CONFIRM=yes   # prod: only after the rules above
 make secrets-init ENV=prod # create/complete secrets.sops.yml: random secrets + CHANGE_ME placeholders
 ```
 
