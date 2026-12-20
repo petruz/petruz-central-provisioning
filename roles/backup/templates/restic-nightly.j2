@@ -1,0 +1,27 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Copies the live SQLite databases, then runs the restic backup. Copying an open SQLite
+# file directly can give a corrupt backup. Any failure stops the job, so hc-run reports it.
+set -euo pipefail
+umask 077
+
+copy_sqlite() {
+  local src="$1" dest="$2" owner
+  [ -f "$src" ] || { echo "SQLite database $src not found" >&2; return 1; }
+  # Work as the owner of the database, so no root-owned files appear next to it.
+  owner="$(stat -c '%u:%g' "$src")"
+  install -d -m 0700 -o "${owner%:*}" -g "${owner#*:}" "$(dirname "$dest")"
+  local as_owner=(setpriv --reuid "${owner%:*}" --regid "${owner#*:}" --clear-groups)
+  rm -f "$dest.tmp"
+  "${as_owner[@]}" sqlite3 -bail -cmd ".timeout 60000" "$src" "VACUUM INTO '$dest.tmp'"
+  [ "$("${as_owner[@]}" sqlite3 "$dest.tmp" 'PRAGMA integrity_check')" = ok ] || {
+    echo "The copy of $src failed the integrity check" >&2; return 1; }
+  mv -f "$dest.tmp" "$dest"
+  echo "copied $src to $dest ($(stat -c %s "$dest") bytes, integrity ok)"
+}
+
+{% for database in backup_sqlite_databases %}
+copy_sqlite {{ database.src | quote }} {{ database.dest | quote }}
+{% endfor %}
+
+exec /usr/local/sbin/{{ backup_wrapper_name }} "$@"

@@ -21,6 +21,9 @@ backup_wrapper_name: "restic-{{ inventory_hostname }}"
 # What to back up, set per group (e.g. /var/backups/postgres on db).
 backup_paths: []
 backup_excludes: []
+# Live SQLite databases ({src, dest}): copied safely to dest at the start of the nightly
+# backup. dest must be inside backup_paths; exclude src and its -wal and -shm files.
+backup_sqlite_databases: []
 
 # Schedule (systemd OnCalendar). The backup runs after the 02:00 database dumps.
 backup_calendar: "*-*-* 02:30:00"

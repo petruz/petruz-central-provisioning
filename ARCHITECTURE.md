@@ -26,11 +26,12 @@ Both environments have the same layout; `test` uses smaller VMs.
 |--------|-----------|------------------------------|--------------------------|
 | `edge` | Debian 13 | Reverse proxy + auth         | Docker Compose: Caddy (Cloudflare Origin CA certificate), Authelia |
 | `db`   | Debian 13 | Central PostgreSQL           | Native Debian package    |
-| `apps` | Debian 13 | Applications                 | Docker Compose: Vaultwarden, Mealie, Grafana |
+| `apps` | Debian 13 | Applications                 | Docker Compose: Vaultwarden, Mealie, Grafana, Trilium |
 | `haos` | HAOS      | Home Assistant               | Appliance (not managed by Ansible, backups exported) |
 
 Traffic flow: Cloudflare proxy -> router port forward -> `edge` (Caddy + Authelia) -> services on `apps` / `haos`.
-Applications connect to PostgreSQL on `db` (one database + one role per app).
+Applications connect to PostgreSQL on `db` (one database + one role per app), except Trilium, which only
+supports SQLite (decision 36).
 There is no Prometheus: Home Assistant stores its history (recorder) in the central PostgreSQL
 and Grafana reads it directly with a read-only role (decisions 8 and 9).
 
@@ -43,14 +44,14 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
   (SOPS-encrypted private key) with Cloudflare SSL mode "Full (strict)". No DNS-01 plugin is needed,
   so the stock Caddy image is used.
 - Public URLs are set once per environment in `homelab_public_urls` (`inventories/<env>/group_vars/all`):
-  prod uses `auth.`, `vault.`, `recipes.`, `grafana.` + `homelab_domain` on 443; test uses
+  prod uses `auth.`, `vault.`, `recipes.`, `grafana.`, `trilium.` + `homelab_domain` on 443; test uses
   `auth-test.`, `vault-test.`, ... on port **8443** (a Cloudflare-proxied HTTPS port; the router forwards
   public 8443 to `test-edge:443`), so test never collides with prod.
 - Caddy publishes only 443 (TCP, HTTP/1.1 and HTTP/2). The `forward` chain on `edge` accepts it from
   Cloudflare's IP ranges and the LAN only; published ports on `apps` accept only `edge`.
-- Authelia: Mealie, Grafana and Vaultwarden's `/admin` need two-factor login; the rest of Vaultwarden is
+- Authelia: Mealie, Grafana, Trilium and Vaultwarden's `/admin` need two-factor login; the rest of Vaultwarden is
   open to Bitwarden clients (they cannot do forward auth). Authelia is also the OpenID Connect provider
-  for Mealie and Grafana, so its session logs you into both (single sign-on). Vaultwarden keeps its own
+  for Mealie, Grafana and Trilium, so its session logs you into all three (single sign-on). Vaultwarden keeps its own
   login: the master password decrypts the vault, SSO would not remove it.
 - Mealie and Grafana reach Authelia's OIDC endpoints through its public URL, so SSO logins need the
   Internet and Cloudflare. Cloudflare's Browser Integrity Check rejects the `Python-urllib` user agent
@@ -86,7 +87,7 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
 ├── playbooks/{site.yml, bootstrap.yml, restore.yml}
 ├── roles/
 │   ├── bootstrap/  common/  docker/  postgres/
-│   ├── caddy/  authelia/  vaultwarden/  mealie/  grafana/
+│   ├── caddy/  authelia/  vaultwarden/  mealie/  grafana/  trilium/
 │   └── backup/
 └── docs/runbooks/
 ```
@@ -101,7 +102,7 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 ## Backup & restore (summary, details in `BACKUP.md`)
 
 - Included: PostgreSQL dumps (one per database, including the Home Assistant recorder), Vaultwarden
-  data files, Mealie data, Grafana data, Authelia and Caddy configuration/state.
+  data files, Mealie data, Grafana data, Trilium notes, Authelia and Caddy configuration/state.
 - Home Assistant's own backups keep going to Google Drive through the existing mechanism at first;
   unifying them in the restic repository is a later, optional step (see `ROADMAP.md`).
 - Target: restore of any single service in minutes; full rebuild = bootstrap + apply + restore.
@@ -146,6 +147,7 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 33 | HA recorder on `db` with `purge_keep_days: 30`, `db_max_retries: 60`, `db_retry_wait: 10` | Detailed history for a month, hourly statistics forever. A `db` outage only leaves a gap in history; at HA startup the recorder waits up to 10 minutes for `db` instead of giving up after 30 s (tested, `docs/runbooks/home-assistant.md`) |
 | 34 | Home Assistant keeps its built-in backups (daily, encrypted, 7 kept, Synology NAS + Google Drive on prod), monitored by an HA automation pinging healthchecks.io; not unified into restic | HAOS is an appliance without restic; its backups restore in one step from the onboarding screen. The recorder history is already in restic through the `db` dumps |
 | 35 | Home Assistant is published by Caddy on `edge` (`ha.<domain>`, `ha-test.<domain>:8443` on test) without Authelia; HA trusts `edge` as a reverse proxy | The HA apps need HA's own login (no forward auth); one entry point and one certificate for every public service |
+| 36 | Trilium Notes on `apps` with its own SQLite database, behind Authelia on every path; the nightly backup copies the database with `VACUUM INTO` and checks it before restic runs | Trilium does not support PostgreSQL. Restic reading a live SQLite file can store a corrupt copy. Browser use only: desktop sync would need paths without Authelia |
 
 ## Open questions
 

@@ -52,6 +52,7 @@ RANDOM = {
     "authelia_oidc_jwks_key": rsa_key,
     "mealie_oidc_client_secret": hex_secret(32),
     "grafana_oidc_client_secret": hex_secret(32),
+    "trilium_oidc_client_secret": hex_secret(32),
 }
 
 

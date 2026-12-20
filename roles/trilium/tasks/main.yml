@@ -1,0 +1,55 @@
+---
+- name: Validate Trilium variables
+  ansible.builtin.assert:
+    that: >-
+      not (trilium_oidc_enabled | bool)
+      or (trilium_oidc_client_secret is defined and trilium_oidc_client_secret | length >= 32)
+    fail_msg: With trilium_oidc_enabled, set trilium_oidc_client_secret (>= 32 chars) in SOPS.
+    quiet: true
+  no_log: true
+
+- name: Create the Trilium project directory
+  ansible.builtin.file:
+    path: "{{ trilium_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  register: trilium_project
+
+- name: Create the Trilium data directory
+  ansible.builtin.file:
+    path: "{{ trilium_data_dir }}"
+    state: directory
+    owner: "{{ trilium_uid }}"
+    group: "{{ trilium_gid }}"
+    mode: "0700"
+
+- name: Write Trilium environment
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: "{{ trilium_project_dir }}/app.env"
+    owner: root
+    group: root
+    mode: "0600"
+  register: trilium_env
+  no_log: true
+
+- name: Write Trilium compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ trilium_project_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# Make sure a changed environment file always recreates the container. In check mode
+# a first deploy is skipped: the project directory does not exist yet.
+- name: Start Trilium
+  community.docker.docker_compose_v2:
+    project_src: "{{ trilium_project_dir }}"
+    state: present
+    recreate: "{{ 'always' if trilium_env is changed else 'auto' }}"
+    wait: true
+    wait_timeout: 300
+  when: not (ansible_check_mode and trilium_project is changed)

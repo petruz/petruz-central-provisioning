@@ -1,0 +1,19 @@
+---
+# {{ ansible_managed }}
+name: trilium
+services:
+  trilium:
+    image: triliumnext/trilium:v0.108.1
+    restart: unless-stopped
+    user: "{{ trilium_uid }}:{{ trilium_gid }}"
+    env_file: app.env
+    ports:
+      - "{{ trilium_port }}:8080"
+    volumes:
+      - "{{ trilium_data_dir }}:/home/node/trilium-data"
+    healthcheck:
+      test: ["CMD", "sh", "/usr/src/app/docker_healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s

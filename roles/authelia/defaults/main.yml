@@ -30,6 +30,7 @@ authelia_access_rules:
   - domain:
       - "{{ homelab_public_urls.mealie | urlsplit('hostname') }}"
       - "{{ homelab_public_urls.grafana | urlsplit('hostname') }}"
+      - "{{ homelab_public_urls.trilium | urlsplit('hostname') }}"
     policy: two_factor
 
 # OpenID Connect provider: single sign-on for apps that support it natively. Every
@@ -46,6 +47,11 @@ authelia_oidc_clients:
     client_secret: "{{ grafana_oidc_client_secret | default('') }}"
     redirect_uris:
       - "{{ homelab_public_urls.grafana }}/login/generic_oauth"
+  - client_id: trilium
+    client_name: Trilium
+    client_secret: "{{ trilium_oidc_client_secret | default('') }}"
+    redirect_uris:
+      - "{{ homelab_public_urls.trilium }}/callback"
 
 # Secrets (SOPS):
 #   authelia_oidc_hmac_secret (random), authelia_oidc_jwks_key (RSA private key, PEM,
