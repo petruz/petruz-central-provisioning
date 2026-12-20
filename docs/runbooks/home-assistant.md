@@ -2,46 +2,87 @@
 
 Home Assistant OS (HAOS) is an appliance: Ansible never logs in to it. It is listed in the inventory
 (`haos` group) only for its IP, which `db` allows into the `homeassistant` database (`pg_hba.conf` and
-firewall). Everything below is done by the human, in Proxmox and in the HA UI. Examples use `test`
-(`test-haos`, `192.168.13.103`).
+firewall). Everything below is done by the human, in Proxmox and in the HA UI. Examples use `prod`:
+`prod-haos` `192.168.13.203`, `prod-db` `192.168.13.201`, `prod-edge` `192.168.13.200`. On `test` use
+`test-haos` `192.168.13.103`, `test-db` `192.168.13.101`, `test-edge` `192.168.13.100`, SSH user `test`
+and `inventories/test`.
 
-## 1. Test VM (test only)
+## 1. New HAOS VM
 
-Prod keeps its existing HAOS VM. On the test Proxmox:
+On the Proxmox host:
 
 1. Download `haos_ova-<version>.qcow2.xz` from the newest stable release that has one on
    https://github.com/home-assistant/operating-system/releases (18.4 on 2026-12-16; some releases,
    such as 18.5, only ship Raspberry Pi / Yellow images) and unpack it with `xz -d`.
-2. Create a VM without a disk: machine `q35`, BIOS `OVMF (UEFI)` with an EFI disk and **without**
+2. VM settings, applied by `qm create` below: machine `q35`, BIOS `OVMF (UEFI)` with an EFI disk and **without**
    pre-enrolled keys, 2 vCPU, 4 GB RAM, network on the LAN bridge.
-3. Import and attach the disk, then make it the boot disk:
+3. Create the VM, import and attach the disk, then make it the boot disk:
 
    ```bash
+   qm create <vmid> --name prod-haos --ostype l26 --machine q35 --bios ovmf \
+      --efidisk0 local-lvm:1,efitype=4m,pre-enrolled-keys=0 \
+      --cores 2 --memory 4096 --scsihw virtio-scsi-pci --net0 virtio,bridge=vmbr0
    qm importdisk <vmid> haos_ova-<version>.qcow2 <storage>   # prints the new volume name
    qm set <vmid> --scsi0 <volume printed above> --boot order=scsi0
    qm resize <vmid> scsi0 32G
    ```
 
-4. Start it, then give it `192.168.13.103`: a DHCP reservation on the router, or in HA
-   Settings > System > Network > IPv4 "Static" (`192.168.13.103/22`, your gateway and DNS).
-5. Open `http://192.168.13.103:8123`, create the owner account, set the time zone to Europe/Rome.
-6. Test data: Settings > Devices & services > Add integration > **Demo** (fake sensors, energy,
-   climate). Never restore a prod backup here: its integrations would control the real devices.
+4. Start it, then give it `192.168.13.203`: a DHCP reservation on the router, or in HA
+   Settings > System > Network > IPv4 "Static" (`192.168.13.203/22`, your gateway and DNS).
+5. Open `http://192.168.13.203:8123`. To move an existing HA here, stop at the welcome screen and follow
+   the steps below. Otherwise create the owner account and set the time zone to Europe/Rome.
+
+On `test` only: add fake devices with Settings > Devices & services > Add integration > **Demo**. Never
+restore a prod backup on `test`: its integrations would control the real devices.
+
+### Move an existing HA to the new VM
+
+Done on prod on 2026-12-20 (`192.168.12.13` to `192.168.13.203`).
+
+1. The new HA must run the same version as the old one, or a newer one.
+2. Old HA: Settings > System > Backups > "Backup now" with everything selected. Download the file and copy
+   the encryption key (Backup settings > Encryption key > Show).
+3. Shut down the old VM and turn off its "Start at boot", but keep it as a fallback. Two running copies
+   would both control the same devices.
+4. Move USB radios (Zigbee, Z-Wave) on the Proxmox host. Without this, Zigbee2MQTT fails with
+   `No such file or directory, cannot open /dev/ttyACM0`:
+
+   ```bash
+   lsusb                                    # ID of the stick, xxxx:yyyy
+   grep -H usb /etc/pve/qemu-server/*.conf  # VM and usbN that use it now
+   qm set <old vmid> --delete usb0
+   qm set <new vmid> --usb0 host=xxxx:yyyy
+   ```
+
+   Then shut down and start the new VM from Proxmox.
+5. New HA: on the welcome screen choose "Restore from backup", upload the file, enter the key, restore
+   everything.
+6. Set the new IP of `prod-haos` in `inventories/prod/hosts.yml`, then check, review and apply. This
+   updates the Caddy upstream on `edge` and the PostgreSQL access list and firewall on `db`:
+
+   ```bash
+   make check ENV=prod LIMIT=prod-edge,prod-db
+   make apply ENV=prod LIMIT=prod-edge,prod-db CONFIRM=yes
+   ```
+
+7. Check Settings > Repairs, the logs, the add-ons and the devices, then [public access](#6-public-access-through-edge).
+   Delete the old VM after a few stable days.
 
 ## 2. Recorder on PostgreSQL
 
-1. Install the **File editor** add-on (Settings > Add-ons > Add-on store), start it, open it.
+1. Install the **File editor** or **Studio Code Server** add-on (Settings > Add-ons > Add-on store), start
+   it, open it.
 2. Get the database password on the admin PC (it prints to your terminal only; do not paste it anywhere
    else):
 
    ```bash
-   mise exec -- sops decrypt --extract '["postgres_password_homeassistant"]' inventories/test/group_vars/all/secrets.sops.yml; echo
+   mise exec -- sops decrypt --extract '["postgres_password_homeassistant"]' inventories/prod/group_vars/all/secrets.sops.yml; echo
    ```
 
 3. In `/homeassistant/secrets.yaml` add (the password is URL-safe, no encoding needed):
 
    ```yaml
-   recorder_db_url: postgresql://homeassistant:<password>@192.168.13.101/homeassistant
+   recorder_db_url: postgresql://homeassistant:<password>@192.168.13.201/homeassistant
    ```
 
 4. In `/homeassistant/configuration.yaml` add:
@@ -64,7 +105,7 @@ Prod keeps its existing HAOS VM. On the test Proxmox:
    the schema exists:
 
    ```bash
-   ssh test@192.168.13.101 "sudo -u postgres psql -d homeassistant -Atc 'select count(*) from states'"
+   ssh petruz@192.168.13.201 "sudo -u postgres psql -d homeassistant -Atc 'select count(*) from states'"
    ```
 
 History recorded before the switch (HA's built-in SQLite file) is **not** migrated.
@@ -108,13 +149,13 @@ Tested on `test` (2026-12-17) by stopping `postgresql@17-main` on `db`.
 
 **Recover**:
 
-1. Make sure `db` is up: `ssh test@192.168.13.101 systemctl is-active postgresql@17-main`.
+1. Make sure `db` is up: `ssh petruz@192.168.13.201 systemctl is-active postgresql@17-main`.
 2. In HA: Settings > System > Logs, search `recorder`. If it shows `Recorder setup failed`, or History
    shows no new data, restart HA (Settings > System > top-right menu > Restart Home Assistant).
 3. Verify the newest recorded state is recent:
 
    ```bash
-   ssh test@192.168.13.101 "sudo -u postgres psql -d homeassistant -Atc \"select to_timestamp(max(last_updated_ts)) from states\""
+   ssh petruz@192.168.13.201 "sudo -u postgres psql -d homeassistant -Atc \"select to_timestamp(max(last_updated_ts)) from states\""
    ```
 
 **Planned `db` maintenance**: expect a gap in HA history for the duration. Nothing to do on HA if it
@@ -143,8 +184,8 @@ local storage and Google Drive. The recorder history is **not** in these backups
    backup can be restored.
 
    ```bash
-   read -rs -p 'HA backup key: ' K; echo
-   printf '"%s"' "$K" | mise exec -- sops set --value-stdin inventories/test/group_vars/all/secrets.sops.yml '["haos_backup_encryption_key"]'; unset K
+   printf 'HA backup key: '; read -rs K; echo
+   printf '"%s"' "$K" | mise exec -- sops set --value-stdin inventories/prod/group_vars/all/secrets.sops.yml '["haos_backup_encryption_key"]'; unset K
    ```
 5. **healthchecks.io**: create a check `<env>-haos-backup` (period 1 day, grace 3 hours, time zone
    Europe/Rome, Telegram integration). Add its ping URL three times to `/homeassistant/secrets.yaml`:
