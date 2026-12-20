@@ -21,6 +21,22 @@
     quiet: true
   no_log: true
 
+# Without a member of admins nobody could open Trilium or Vaultwarden's /admin; an
+# unknown group is a typo that would silently deny access.
+- name: Validate Authelia groups
+  ansible.builtin.assert:
+    that:
+      - "'admins' in authelia_user_groups"
+      - authelia_user_groups | difference(authelia_known_groups) | length == 0
+      - authelia_oidc_clients | map(attribute='client_id') | difference(authelia_app_access.keys()) | length == 0
+    fail_msg: >-
+      In authelia_users (SOPS) at least one user needs the group admins, and every group must be one of
+      {{ authelia_known_groups | join(', ') }}. Every OIDC client needs an entry in authelia_app_access.
+    quiet: true
+  vars:
+    authelia_user_groups: "{{ authelia_users.values() | map(attribute='groups', default=[]) | flatten | unique }}"
+    authelia_known_groups: "{{ authelia_app_access.values() | flatten | map(attribute='group') | unique }}"
+
 # The project directory only holds the compose file, so admins can
 # `cd /opt/authelia && sudo docker compose ...`; config/ holds the secrets.
 - name: Create the Authelia project directory

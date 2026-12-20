@@ -49,7 +49,8 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
   public 8443 to `test-edge:443`), so test never collides with prod.
 - Caddy publishes only 443 (TCP, HTTP/1.1 and HTTP/2). The `forward` chain on `edge` accepts it from
   Cloudflare's IP ranges and the LAN only; published ports on `apps` accept only `edge`.
-- Authelia: Mealie, Grafana, Trilium and Vaultwarden's `/admin` need two-factor login; the rest of Vaultwarden is
+- Authelia: access is per group (decision 37). Mealie, Grafana, Trilium and Vaultwarden's `/admin` need two-factor
+  login, except Mealie for family members (password only); the rest of Vaultwarden is
   open to Bitwarden clients (they cannot do forward auth). Authelia is also the OpenID Connect provider
   for Mealie, Grafana and Trilium, so its session logs you into all three (single sign-on). Vaultwarden keeps its own
   login: the master password decrypts the vault, SSO would not remove it.
@@ -147,6 +148,7 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 | 34 | Home Assistant keeps its built-in backups (daily, encrypted, 7 kept, Synology NAS + Google Drive on prod), monitored by an HA automation pinging healthchecks.io; not unified into restic | HAOS is an appliance without restic; its backups restore in one step from the onboarding screen. The recorder history is already in restic through the `db` dumps |
 | 35 | Home Assistant is published by Caddy on `edge` (`ha.<domain>`, `ha-test.<domain>:8443` on test) without Authelia; HA trusts `edge` as a reverse proxy | The HA apps need HA's own login (no forward auth); one entry point and one certificate for every public service |
 | 36 | Trilium Notes on `apps` with its own SQLite database, behind Authelia on every path; the nightly backup copies the database with `VACUUM INTO` and checks it before restic runs | Trilium does not support PostgreSQL. Restic reading a live SQLite file can store a corrupt copy. Browser use only: desktop sync would need paths without Authelia |
+| 37 | Access per Authelia group (`authelia_app_access`): one list drives both the access rules and the OIDC client policies. `admins` opens everything; `mealie` and `grafana` open one app; Trilium and `/admin` are `admins` only. Mealie accepts a password alone for the group `mealie` | Family members see only their apps. Recipes are low risk and 2FA enrolment needs SSH access; admins always use 2FA. Trilium is single-user. Vaultwarden and Home Assistant keep their own accounts |
 
 ## Open questions
 

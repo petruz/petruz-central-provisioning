@@ -30,7 +30,17 @@ authentication_backend:
 
 access_control:
   default_policy: deny
-  rules: {{ authelia_access_rules | to_json }}
+  rules:
+{% for rule in authelia_access_rules %}
+    - {{ rule | to_json }}
+{% endfor %}
+{% for app, grants in authelia_app_access.items() %}
+{% for grant in grants %}
+    - domain: {{ homelab_public_urls[app] | urlsplit('hostname') | to_json }}
+      subject: {{ ('group:' ~ grant.group) | to_json }}
+      policy: {{ grant.policy }}
+{% endfor %}
+{% endfor %}
 
 session:
   secret: {{ authelia_session_secret | to_json }}
@@ -50,7 +60,7 @@ storage:
     username: {{ authelia_db_user | to_json }}
     password: {{ authelia_db_password | to_json }}
 
-# OpenID Connect provider (single sign-on for Mealie and Grafana).
+# OpenID Connect provider (single sign-on for Mealie, Grafana and Trilium).
 identity_providers:
   oidc:
     hmac_secret: {{ authelia_oidc_hmac_secret | to_json }}
@@ -63,6 +73,17 @@ identity_providers:
     claims_policies:
       id_token_profile:
         id_token: [email, email_verified, preferred_username, name, groups]
+    # Same groups as the access rules above.
+    authorization_policies:
+{% for app, grants in authelia_app_access.items() %}
+      {{ app }}:
+        default_policy: deny
+        rules:
+{% for grant in grants %}
+          - subject: {{ ('group:' ~ grant.group) | to_json }}
+            policy: {{ grant.policy }}
+{% endfor %}
+{% endfor %}
     clients:
 {% for client in authelia_oidc_clients %}
       - client_id: {{ client.client_id | to_json }}
@@ -70,7 +91,7 @@ identity_providers:
         # $plaintext$: Ansible cannot render a stable hash; this file is root-only (0600).
         client_secret: {{ ('$plaintext$' ~ client.client_secret) | to_json }}
         public: false
-        authorization_policy: two_factor
+        authorization_policy: {{ client.client_id }}
         consent_mode: implicit
         require_pkce: true
         pkce_challenge_method: S256

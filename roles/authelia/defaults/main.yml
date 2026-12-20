@@ -20,22 +20,33 @@ authelia_session_remember_me: 1M
 authelia_totp_issuer: "{{ homelab_domain }}"
 authelia_webauthn_display_name: Homelab
 
-# Access rules, first match wins; anything not listed is denied. Caddy only asks
-# Authelia for the paths it protects (caddy_sites), so keep both lists in step.
+# Who may open each app, by Authelia group (groups are set per user in authelia_users).
+# First match wins, anybody else is denied. The key is the app's name in
+# homelab_public_urls and its OIDC client_id: the list drives both the access rules and
+# the single sign-on policy. `admins` is first, so admins always need two factors.
+# Trilium has a single user (the owner): admins only.
+authelia_app_access:
+  mealie:
+    - {group: admins, policy: two_factor}
+    - {group: mealie, policy: one_factor}
+  grafana:
+    - {group: admins, policy: two_factor}
+    - {group: grafana, policy: two_factor}
+  trilium:
+    - {group: admins, policy: two_factor}
+
+# Extra access rules, before the ones above. Caddy only asks Authelia for the paths it
+# protects (caddy_sites), so keep both lists in step.
 authelia_access_rules:
   - domain: "{{ homelab_public_urls.vaultwarden | urlsplit('hostname') }}"
     resources:
       - "^/admin([/?].*)?$"
-    policy: two_factor
-  - domain:
-      - "{{ homelab_public_urls.mealie | urlsplit('hostname') }}"
-      - "{{ homelab_public_urls.grafana | urlsplit('hostname') }}"
-      - "{{ homelab_public_urls.trilium | urlsplit('hostname') }}"
+    subject: "group:admins"
     policy: two_factor
 
 # OpenID Connect provider: single sign-on for apps that support it natively. Every
-# client needs two-factor login and skips the consent screen; the secret is the plain
-# value the app also uses (SOPS: <app>_oidc_client_secret).
+# client needs an entry in authelia_app_access and skips the consent screen; the secret
+# is the plain value the app also uses (SOPS: <app>_oidc_client_secret).
 authelia_oidc_clients:
   - client_id: mealie
     client_name: Mealie
