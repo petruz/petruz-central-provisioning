@@ -62,6 +62,8 @@
       tags: [mealie]
     - role: grafana
       tags: [grafana]
+    - role: trilium
+      tags: [trilium]
     - role: backup
       tags: [backup]
 

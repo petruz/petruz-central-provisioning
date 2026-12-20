@@ -23,11 +23,11 @@ Every change is tested on a `test` Proxmox host first, then applied to `prod`.
 |--------|-------------------------------|------------------------------------------------|
 | `edge` | Reverse proxy + auth          | Docker Compose: Caddy, Authelia (phase 4)      |
 | `db`   | Central PostgreSQL            | Debian package (phase 2)                       |
-| `apps` | Applications                  | Docker Compose: Vaultwarden, Mealie, Grafana (phase 3) |
+| `apps` | Applications                  | Docker Compose: Vaultwarden, Mealie, Grafana (phase 3), Trilium |
 | `haos` | Home Assistant                | Appliance, not managed by Ansible              |
 
 Traffic flows Cloudflare → `edge` → `apps` / `haos`. Every application uses its own database and role on
-`db`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design and the decision log.
+`db` (Trilium: its own SQLite file). See [ARCHITECTURE.md](ARCHITECTURE.md) for the design and the decision log.
 
 ## Technologies
 
@@ -57,7 +57,7 @@ playbooks/bootstrap.yml                       first run on a fresh VM
 playbooks/site.yml                            everything else
 playbooks/restore.yml                         restore one PostgreSQL database
 roles/bootstrap, common, postgres, backup     base, database and backup roles
-roles/docker, vaultwarden, mealie, grafana    applications VM
+roles/docker, vaultwarden, mealie, grafana, trilium   applications VM
 docs/runbooks/                                tested, copy-pasteable procedures
 scripts/                                      pre-commit helpers
 ```
@@ -180,7 +180,7 @@ rotate at 10 MB x 3. To upgrade Docker, change the versions (`apt-cache madison 
 apply on `test`, then on `prod`.
 
 Each app is a Compose stack: `/opt/<app>/compose.yml` plus `/opt/<app>/app.env` (settings and secrets,
-mode 0600), data in `/srv/<app>/`, database on `db`. Image tags are written in the Compose templates,
+mode 0600), data in `/srv/<app>/`, database on `db` (Trilium: SQLite in `/srv/trilium/`). Image tags are written in the Compose templates,
 where Renovate updates them.
 
 | App         | Image                                  | Port | Public URL (prod; test adds `-test` and `:8443`) | Secrets in SOPS |
@@ -188,6 +188,7 @@ where Renovate updates them.
 | Vaultwarden | `vaultwarden/server`                   | 8080 | `https://vault.<homelab_domain>`         | `postgres_password_vaultwarden`, `vaultwarden_admin_token` (argon2 hash) |
 | Mealie      | `ghcr.io/mealie-recipes/mealie`        | 9000 | `https://recipes.<homelab_domain>`       | `postgres_password_mealie` |
 | Grafana     | `grafana/grafana`                      | 3000 | `https://grafana.<homelab_domain>`       | `postgres_password_grafana`, `grafana_admin_password`, `grafana_secret_key` |
+| Trilium     | `triliumnext/trilium`                  | 8081 | `https://trillium.<homelab_domain>`      | `trilium_oidc_client_secret` |
 
 Public URLs come from `homelab_public_urls` in `inventories/<env>/group_vars/all/main.yml`.
 
@@ -209,11 +210,12 @@ Two Compose stacks on a shared Docker network `edge`:
   (`caddy_origin_cert`, `caddy_origin_key`) and proxies every `homelab_public_urls` entry to its app on
   `apps`. The firewall accepts 443 from Cloudflare's IP ranges and the LAN only.
 - **Authelia** (`/opt/authelia`) has no published port. Caddy asks it (`forward_auth`) before Mealie,
-  Grafana and Vaultwarden's `/admin`; those need password + 2FA. The rest of Vaultwarden stays open for
+  Grafana, Trilium and Vaultwarden's `/admin`; those need password + 2FA. The rest of Vaultwarden stays open for
   the Bitwarden apps. Users are in SOPS (`authelia_users`); 2FA devices are in the `authelia` database.
 - **Single sign-on**: Authelia is also the OpenID Connect provider for Mealie and Grafana, so one Authelia
   login opens both. Accounts are matched by email; the Authelia group `admins` makes you admin in each
   app. Local logins as fallback: Mealie `/login?direct=1`, Grafana `/login?disableAutoLogin=true`.
+  Trilium has one user: link it to Authelia once in Options > Password & Auth.
 
 Setup and operations:
 [docs/runbooks/cloudflare-edge.md](docs/runbooks/cloudflare-edge.md) (certificate, DNS, router, one time) and

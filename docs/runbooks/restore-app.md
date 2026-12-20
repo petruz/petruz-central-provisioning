@@ -11,6 +11,7 @@ Status: Mealie restored end to end on `test` (2026-12-04), see `restore-tests.md
 | `vaultwarden` | `vaultwarden` | `/srv/vaultwarden` (attachments, sends, RSA keys; `icon_cache` is not backed up) |
 | `mealie`      | `mealie`      | `/srv/mealie` (recipe images, `.secret`)   |
 | `grafana`     | `grafana`     | `/srv/grafana` (`plugins` is not backed up) |
+| `trilium`     | none (SQLite) | `/srv/trilium` (skip step 3, see step 4)   |
 
 Set the variables once (test example):
 
@@ -54,6 +55,12 @@ paths, ownership and permissions:
 ```bash
 ssh $APPS "sudo mv /srv/$APP /srv/$APP.old-\$(date +%F)"
 ssh $APPS "sudo restic-apps restore latest --target / --include /srv/$APP"
+```
+
+Trilium only: the backup holds a copy of the database in `nightly/`. Put it in place of the live file:
+
+```bash
+ssh $APPS "sudo cp -p /srv/trilium/nightly/document.db /srv/trilium/document.db"
 ```
 
 ## 5. Start and verify

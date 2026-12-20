@@ -1,0 +1,23 @@
+---
+# Compose project in /opt/trilium, notes (SQLite) in /srv/trilium. Trilium cannot use
+# PostgreSQL: the backup role copies the database every night (backup_sqlite_databases).
+trilium_project_dir: /opt/trilium
+trilium_data_dir: /srv/trilium
+# The container runs as this user; it owns the data directory.
+trilium_uid: 1180
+trilium_gid: 1180
+# Host port published for the web UI (container port 8080).
+trilium_port: 8081
+# Public URL, served by Caddy on edge behind Authelia.
+trilium_base_url: "{{ homelab_public_urls.trilium }}"
+trilium_timezone: "{{ common_timezone | default('Etc/UTC') }}"
+# Reverse proxy whose X-Forwarded-For is trusted (Caddy on edge).
+trilium_trusted_proxy: "{{ hostvars[groups['edge'][0]]['ansible_host'] }}"
+
+# Single sign-on through Authelia (client "trilium" in the authelia role). These settings
+# only offer it: link the account once in Options > Password & Auth. Until then Trilium
+# asks for its own password. Secret (SOPS): trilium_oidc_client_secret.
+trilium_oidc_enabled: true
+trilium_oidc_issuer_url: "{{ homelab_public_urls.authelia }}"
+trilium_oidc_client_id: trilium
+trilium_oidc_provider_name: Authelia

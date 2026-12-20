@@ -1,7 +1,7 @@
 ---
 # --- common ---
-# Published container ports (Vaultwarden 8080, Mealie 9000, Grafana 3000): reachable
-# only from Caddy on the edge VM. Admins use an SSH tunnel for direct access.
+# Published container ports (Vaultwarden 8080, Mealie 9000, Grafana 3000, Trilium 8081):
+# reachable only from Caddy on the edge VM. Admins use an SSH tunnel for direct access.
 common_published_ports_allowed_cidrs:
   - "{{ hostvars[groups['edge'][0]]['ansible_host'] }}/32"
 
@@ -11,8 +11,19 @@ backup_paths:
   - /srv/vaultwarden
   - /srv/mealie
   - /srv/grafana
+  - /srv/trilium
 backup_excludes:
   # Website icons, re-downloaded on demand.
   - /srv/vaultwarden/icon_cache
   # Plugins are reinstalled by Grafana; none are pre-installed (GF_PLUGINS_PREINSTALL_DISABLED).
   - /srv/grafana/plugins
+  # The live SQLite files: the nightly copy below is backed up instead.
+  - /srv/trilium/document.db
+  - /srv/trilium/document.db-wal
+  - /srv/trilium/document.db-shm
+  # Trilium's own daily/weekly/monthly copies and logs, kept on the host only.
+  - /srv/trilium/backup
+  - /srv/trilium/log
+backup_sqlite_databases:
+  - src: /srv/trilium/document.db
+    dest: /srv/trilium/nightly/document.db

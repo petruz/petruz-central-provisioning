@@ -73,6 +73,21 @@
     group: root
     mode: "0755"
 
+- name: Install the SQLite command line tool
+  ansible.builtin.apt:
+    name: sqlite3
+    state: present
+  when: backup_sqlite_databases | length > 0
+
+- name: Install the nightly script (SQLite copies, then restic)
+  ansible.builtin.template:
+    src: restic-nightly.j2
+    dest: /usr/local/sbin/restic-nightly
+    owner: root
+    group: root
+    mode: "0755"
+  when: backup_sqlite_databases | length > 0
+
 - name: Install systemd units
   ansible.builtin.template:
     src: "{{ item }}.j2"
