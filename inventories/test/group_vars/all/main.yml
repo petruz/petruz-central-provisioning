@@ -47,7 +47,7 @@ homelab_domain: petruz-central.it
 homelab_public_urls:
   authelia: "https://auth-test.{{ homelab_domain }}:8443"
   vaultwarden: "https://vault-test.{{ homelab_domain }}:8443"
-  mealie: "https://recipes-test.{{ homelab_domain }}:8443"
+  mealie: "https://ricette-test.{{ homelab_domain }}:8443"
   grafana: "https://grafana-test.{{ homelab_domain }}:8443"
   trilium: "https://trilium-test.{{ homelab_domain }}:8443"
   homeassistant: "https://ha-test.{{ homelab_domain }}:8443"
