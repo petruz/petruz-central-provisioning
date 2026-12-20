@@ -49,5 +49,5 @@ homelab_public_urls:
   vaultwarden: "https://vault-test.{{ homelab_domain }}:8443"
   mealie: "https://recipes-test.{{ homelab_domain }}:8443"
   grafana: "https://grafana-test.{{ homelab_domain }}:8443"
-  trilium: "https://trillium-test.{{ homelab_domain }}:8443"
+  trilium: "https://trilium-test.{{ homelab_domain }}:8443"
   homeassistant: "https://ha-test.{{ homelab_domain }}:8443"

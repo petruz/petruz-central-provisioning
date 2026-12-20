@@ -188,7 +188,7 @@ where Renovate updates them.
 | Vaultwarden | `vaultwarden/server`                   | 8080 | `https://vault.<homelab_domain>`         | `postgres_password_vaultwarden`, `vaultwarden_admin_token` (argon2 hash) |
 | Mealie      | `ghcr.io/mealie-recipes/mealie`        | 9000 | `https://recipes.<homelab_domain>`       | `postgres_password_mealie` |
 | Grafana     | `grafana/grafana`                      | 3000 | `https://grafana.<homelab_domain>`       | `postgres_password_grafana`, `grafana_admin_password`, `grafana_secret_key` |
-| Trilium     | `triliumnext/trilium`                  | 8081 | `https://trillium.<homelab_domain>`      | `trilium_oidc_client_secret` |
+| Trilium     | `triliumnext/trilium`                  | 8081 | `https://trilium.<homelab_domain>`      | `trilium_oidc_client_secret` |
 
 Public URLs come from `homelab_public_urls` in `inventories/<env>/group_vars/all/main.yml`.
 
