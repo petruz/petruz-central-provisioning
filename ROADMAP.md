@@ -115,7 +115,8 @@ Per service, one at a time, with a rollback plan:
       Home Assistant is published through edge too (decision 35).
 - [x] Home Assistant recorder on `prod-db` (runbook section 2).
       Done 2026-12-20, after moving HA to a new VM at 192.168.13.203 (runbook section 1).
-- [ ] Home Assistant: Proxmox start order (runbook section 4) and HA's own backups (section 5).
+- [x] Home Assistant: Proxmox start order (db, apps, edge, HA) and HA's own backups (runbook section 5).
+      Done 2026-12-20: to the Synology NAS and Google Drive, pings to healthchecks.io verified.
 - [ ] Remove the old HA VM (192.168.12.13) after a few stable days.
 - [ ] Decommission the RKE2 clusters and old Caddy/Authelia server after a stable period.
 
