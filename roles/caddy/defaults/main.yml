@@ -21,6 +21,10 @@ caddy_authelia_upstream: authelia:9091
 # One site per public URL. forward_auth: "all" protects the whole site with Authelia,
 # a list of paths protects only those; leave it out for no Authelia check. The
 # matching Authelia access rules are in the authelia role (default policy: deny).
+# default_cookie (optional): {name, value} sent for a year to browsers without that cookie.
+# Mealie keeps the language in a browser cookie and has no default-language setting: new
+# browsers start with caddy_mealie_locale, and a language chosen in Mealie is kept.
+caddy_mealie_locale: it-IT
 caddy_apps_host: "{{ hostvars[groups['apps'][0]]['ansible_host'] }}"
 caddy_sites:
   - url: "{{ homelab_public_urls.authelia }}"
@@ -32,6 +36,7 @@ caddy_sites:
   - url: "{{ homelab_public_urls.mealie }}"
     upstream: "{{ caddy_apps_host }}:9000"
     forward_auth: all
+    default_cookie: {name: i18n_redirected, value: "{{ caddy_mealie_locale }}"}
   - url: "{{ homelab_public_urls.grafana }}"
     upstream: "{{ caddy_apps_host }}:3000"
     forward_auth: all

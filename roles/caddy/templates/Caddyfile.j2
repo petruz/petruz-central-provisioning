@@ -23,6 +23,10 @@
 
 {{ site.url | urlsplit('hostname') }} {
 	import origin_tls
+{% if site.default_cookie is defined %}
+	@no_default_cookie not header_regexp Cookie (^|;\s*){{ site.default_cookie.name }}=
+	header @no_default_cookie +Set-Cookie "{{ site.default_cookie.name }}={{ site.default_cookie.value }}; Path=/; Max-Age=31536000; SameSite=Lax; Secure"
+{% endif %}
 {% if site.forward_auth is defined %}
 {% if site.forward_auth == 'all' %}
 	forward_auth {{ caddy_authelia_upstream }} {

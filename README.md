@@ -191,7 +191,8 @@ Public URLs come from `homelab_public_urls` in `inventories/<env>/group_vars/all
   the `inet homelab` table drops new connections to published ports unless they come from
   `common_published_ports_allowed_cidrs`: on `apps`, only the `edge` VM.
 - **Accounts**: no open signups. Vaultwarden users are invited from `/admin`; settings saved there are
-  discarded at the next apply (change them in the role). Mealie starts with a default
+  discarded at the next apply (change them in the role). Mealie opens in Italian in a new browser
+  (`caddy_mealie_locale`); each browser remembers the language chosen in Mealie. Mealie starts with a default
   admin (`changeme@example.com` / `MyPassword`): change it at first login.
 - **Direct access** (bypassing `edge`, e.g. while debugging): use an SSH tunnel,
   `ssh -L 8080:localhost:8080 <admin>@<apps host>`, then open `http://localhost:8080`.
