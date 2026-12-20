@@ -29,7 +29,7 @@ Backups are encrypted client-side before leaving the LAN; Google Drive only sees
 | `db`   | All databases: Vaultwarden, Mealie, Authelia, Grafana, Home Assistant recorder; plus roles (globals, without passwords) | `postgres-dump.timer` (02:00): `pg_dump -Fc` per database into `/var/backups/postgres/`, then restic |
 | `apps` | `/srv/vaultwarden/` (attachments, sends, RSA keys; not `icon_cache`), `/srv/mealie/`, `/srv/grafana/` (not `plugins`); Compose files are in git | restic on the paths at 02:30, stop-free (the databases are on `db`); helper `restic-apps` |
 | `edge` | `/srv/authelia/` (notification file), `/srv/caddy/` (Caddy state); configuration is rebuilt from git + SOPS, Authelia's users' 2FA devices are in the `authelia` database on `db` | restic on the paths at 02:30; helper `restic-edge` |
-| `haos` | Home Assistant configuration, add-ons and folders (not the recorder history, which is on `db`) | HA's built-in automatic backups at 04:45, encrypted, kept 7, local + Google Drive; pinged to healthchecks.io by an HA automation (`docs/runbooks/home-assistant.md` section 5) |
+| `haos` | Home Assistant configuration, add-ons and folders (not the recorder history, which is on `db`) | HA's built-in automatic backups at 04:45, encrypted, kept 7, Synology NAS + Google Drive (`test`: local + Google Drive); pinged to healthchecks.io by an HA automation (`docs/runbooks/home-assistant.md` section 5) |
 
 Not backed up: Docker images, anything reproducible from git, the OS itself.
 VM-level backups (Proxmox vzdump) are optional and not part of phase 1.

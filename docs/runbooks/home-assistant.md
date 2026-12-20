@@ -161,10 +161,10 @@ Tested on `test` (2026-12-17) by stopping `postgresql@17-main` on `db`.
 **Planned `db` maintenance**: expect a gap in HA history for the duration. Nothing to do on HA if it
 stays running; check step 3 afterwards.
 
-## 5. Backups (HA's own, to Google Drive)
+## 5. Backups (HA's own, to the NAS and Google Drive)
 
 HA backs itself up with its built-in backup feature: configuration, add-ons and folders, encrypted, to
-local storage and Google Drive. The recorder history is **not** in these backups: it lives in the
+a local copy and Google Drive. The recorder history is **not** in these backups: it lives in the
 `homeassistant` database on `db` and is covered by the nightly dump + restic (`BACKUP.md`).
 
 1. **Google OAuth client** (once per Google Cloud project): Google Cloud Console > APIs & Services >
@@ -177,8 +177,10 @@ local storage and Google Drive. The recorder history is **not** in these backups
    - Automatic backups: **daily at 04:45** (after the restic jobs at 02:00-02:30).
    - Retention: **7** backups.
    - Data: Home Assistant settings, all add-ons, all folders (media, share, ssl).
-   - Locations: **This system** and **Google Drive**.
-   - Encryption: on. HA generates the key (`XXXX-XXXX-...`) and offers the emergency kit.
+   - Locations: on prod the **Synology NAS** (offered by the Synology DSM integration) and **Google Drive**;
+     on `test` **This system** and **Google Drive**. The NAS copy survives the loss of the Proxmox host,
+     a copy on "This system" does not.
+   - Encryption: on, for every location. HA generates the key (`XXXX-XXXX-...`) and offers the emergency kit.
 4. **Encryption key**: copy it from HA (Backup settings > Encryption key > Show) into SOPS, without
    leaving it in the shell history, and into the break-glass kit (`SECRETS.md`). Without it no HA
    backup can be restored.
