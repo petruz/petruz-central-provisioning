@@ -117,7 +117,8 @@ Per service, one at a time, with a rollback plan:
       Done 2026-12-20, after moving HA to a new VM at 192.168.13.203 (runbook section 1).
 - [x] Home Assistant: Proxmox start order (db, apps, edge, HA) and HA's own backups (runbook section 5).
       Done 2026-12-20: to the Synology NAS and Google Drive, pings to healthchecks.io verified.
-- [ ] Trilium on `prod-apps` (decision 36): notes moved from the old cluster, backup and restore verified.
+- [x] Trilium on `prod-apps` (decision 36): notes moved from the old cluster, backup and restore verified.
+      Done 2026-12-20, deployed directly on prod.
 - [ ] Remove the old HA VM (192.168.12.13) after a few stable days.
 - [ ] Decommission the RKE2 clusters and old Caddy/Authelia server after a stable period.
 
