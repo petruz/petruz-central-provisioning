@@ -113,7 +113,10 @@ Per service, one at a time, with a rollback plan:
 - [x] Switch DNS in Cloudflare service by service; keep the old services running until verified.
       Done in one step: the Fritz!Box port forward 443 now points to prod-edge (rollback: point it back).
       Home Assistant is published through edge too (decision 35).
-- [ ] Home Assistant recorder on `prod-db` (runbook sections 2 and 4), HA backups (section 5).
+- [x] Home Assistant recorder on `prod-db` (runbook section 2).
+      Done 2026-12-20, after moving HA to a new VM at 192.168.13.203 (runbook section 1).
+- [ ] Home Assistant: Proxmox start order (runbook section 4) and HA's own backups (section 5).
+- [ ] Remove the old HA VM (192.168.12.13) after a few stable days.
 - [ ] Decommission the RKE2 clusters and old Caddy/Authelia server after a stable period.
 
 **Done when**: all services run from this repo on prod, backups are green, and the old stack is switched off.
