@@ -44,7 +44,7 @@ and Grafana reads it directly with a read-only role (decisions 8 and 9).
   (SOPS-encrypted private key) with Cloudflare SSL mode "Full (strict)". No DNS-01 plugin is needed,
   so the stock Caddy image is used.
 - Public URLs are set once per environment in `homelab_public_urls` (`inventories/<env>/group_vars/all`):
-  prod uses `auth.`, `vault.`, `recipes.`, `grafana.`, `trilium.` + `homelab_domain` on 443; test uses
+  prod uses `auth.`, `vault.`, `ricette.`, `grafana.`, `trilium.` + `homelab_domain` on 443; test uses
   `auth-test.`, `vault-test.`, ... on port **8443** (a Cloudflare-proxied HTTPS port; the router forwards
   public 8443 to `test-edge:443`), so test never collides with prod.
 - Caddy publishes only 443 (TCP, HTTP/1.1 and HTTP/2). The `forward` chain on `edge` accepts it from

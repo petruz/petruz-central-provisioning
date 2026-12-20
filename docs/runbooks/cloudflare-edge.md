@@ -28,7 +28,7 @@ port 80).
 
 Proxied (orange cloud) records to the home public IP, one per `homelab_public_urls` entry, e.g. `A`
 records or `CNAME`s to an existing record that tracks the IP:
-`auth-test`, `vault-test`, `recipes-test`, `grafana-test`.
+`auth-test`, `vault-test`, `ricette-test`, `grafana-test`.
 
 ## 4. Router port forward
 
@@ -45,7 +45,7 @@ https://www.cloudflare.com/ips/ now and then and update both inventories).
 
 ```bash
 curl -sI https://vault-test.petruz-central.it:8443/alive          # 200, server: cloudflare
-curl -sI https://recipes-test.petruz-central.it:8443/ | grep -i location   # redirect to auth-test...:8443
+curl -sI https://ricette-test.petruz-central.it:8443/ | grep -i location   # redirect to auth-test...:8443
 ```
 
 From the LAN, bypassing Cloudflare (certificate is only trusted by Cloudflare, hence `-k`):

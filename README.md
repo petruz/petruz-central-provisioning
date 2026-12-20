@@ -181,7 +181,7 @@ where Renovate updates them.
 | App         | Image                                  | Port | Public URL (prod; test adds `-test` and `:8443`) | Secrets in SOPS |
 |-------------|----------------------------------------|------|------------------------------------------|-----------------|
 | Vaultwarden | `vaultwarden/server`                   | 8080 | `https://vault.<homelab_domain>`         | `postgres_password_vaultwarden`, `vaultwarden_admin_token` (argon2 hash) |
-| Mealie      | `ghcr.io/mealie-recipes/mealie`        | 9000 | `https://recipes.<homelab_domain>`       | `postgres_password_mealie` |
+| Mealie      | `ghcr.io/mealie-recipes/mealie`        | 9000 | `https://ricette.<homelab_domain>`       | `postgres_password_mealie` |
 | Grafana     | `grafana/grafana`                      | 3000 | `https://grafana.<homelab_domain>`       | `postgres_password_grafana`, `grafana_admin_password`, `grafana_secret_key` |
 | Trilium     | `triliumnext/trilium`                  | 8081 | `https://trilium.<homelab_domain>`      | `trilium_oidc_client_secret` |
 
