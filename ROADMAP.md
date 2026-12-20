@@ -5,12 +5,16 @@ A phase is done only when its acceptance criteria pass and the docs are updated.
 
 ## Phase 0: Prerequisites (human)
 
-- [ ] Create the public GitHub repository; enable the Renovate app.
-- [ ] Generate the daily and recovery age keys; fill the break-glass kit (`SECRETS.md`).
-- [ ] Create healthchecks.io project and the Telegram integration.
-- [ ] Create the Google Cloud OAuth client (publish the app, see `BACKUP.md`) and the rclone remote.
-- [ ] Create a Debian 13 VM template on the `test` Proxmox (qemu-guest-agent, your SSH public key).
-- [ ] Decide IP plan, hostnames, domain; clone the VMs `test-db`, `test-apps`, `test-edge`.
+- [x] Create the public GitHub repository.
+- [ ] Enable the Renovate app: `renovate.json` is ready, but no Renovate pull request or dashboard exists yet
+      (checked 2026-12-20), so pinned versions are not being updated.
+- [x] Generate the daily and recovery age keys.
+- [ ] Break-glass kit complete and offline (`SECRETS.md`), including the prod `restic_password` and
+      `haos_backup_encryption_key`.
+- [x] Create healthchecks.io project and the Telegram integration.
+- [x] Create the Google Cloud OAuth client (publish the app, see `BACKUP.md`) and the rclone remote.
+- [x] Create a Debian 13 VM template on the `test` Proxmox (qemu-guest-agent, your SSH public key).
+- [x] Decide IP plan, hostnames, domain; clone the VMs `test-db`, `test-apps`, `test-edge`.
 
 **Done when**: three reachable Debian 13 VMs on `test`, keys generated, accounts ready.
 
@@ -119,8 +123,11 @@ Per service, one at a time, with a rollback plan:
       Done 2026-12-20: to the Synology NAS and Google Drive, pings to healthchecks.io verified.
 - [x] Trilium on `prod-apps` (decision 36): notes moved from the old cluster, backup and restore verified.
       Done 2026-12-20, deployed directly on prod.
-- [ ] Remove the old HA VM (192.168.12.13) after a few stable days.
-- [ ] Decommission the RKE2 clusters and old Caddy/Authelia server after a stable period.
+- [x] Restore tests on prod from Google Drive: Vaultwarden and Trilium (`docs/runbooks/restore-tests.md`).
+- [ ] Switch off the old cluster VM. Everything needed was moved (confirmed 2026-12-20). The old HA and old
+      Caddy VMs are already off.
+- [ ] Delete the old VMs after a stable week (from 2026-12-27), and remove the old proxy from HA's trusted
+      proxies.
 
 **Done when**: all services run from this repo on prod, backups are green, and the old stack is switched off.
 
@@ -130,9 +137,3 @@ Per service, one at a time, with a rollback plan:
 - [ ] Second backup copy (local disk or NAS) and Proxmox vzdump for VM-level restore.
 - [ ] Extra monitoring (node metrics, disk space alerts) if actually needed.
 - [ ] CI check on pull requests (lint + `--syntax-check`).
-
-## Open items to resolve during the phases
-
-- ~~Public exposure vs LAN-only~~: Cloudflare proxy + router port forward (decision 25, phase 4).
-- VM sizing per environment, decided in phase 0.
-- Exact HA backup strategy, decided in phase 5.

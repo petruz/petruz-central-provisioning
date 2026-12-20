@@ -11,16 +11,16 @@ Everything is reproducible from this repo plus one private age key and the resti
 4. **Incremental**: everything is validated on the `test` environment before `prod`.
 5. **Low maintenance**: Renovate proposes version bumps; pre-commit keeps the repo clean.
 
-## Non-goals (phase 1)
+## Non-goals
 
 - Kubernetes / GitOps (dropped: no HA requirement, adds complexity on `local-path` storage).
-- VM provisioning (OpenTofu/Terraform): planned for a later phase. VMs are created by hand on Proxmox.
+- VM provisioning (OpenTofu/Terraform): optional later. VMs are created by hand on Proxmox.
 - Managing Home Assistant OS internals (treated as an appliance).
 
 ## Topology
 
-Two independent Proxmox hosts with local disks: `test` (development) and `prod`.
-Both environments have the same layout; `test` uses smaller VMs.
+Two independent Proxmox hosts with local disks: `test` (development) and `prod` (live since 2026-12-19).
+Both environments have the same layout; `test` uses smaller VMs. IPs are in `inventories/<env>/hosts.yml`.
 
 | VM     | OS        | Role                         | Runtime                  |
 |--------|-----------|------------------------------|--------------------------|
@@ -103,8 +103,7 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 
 - Included: PostgreSQL dumps (one per database, including the Home Assistant recorder), Vaultwarden
   data files, Mealie data, Grafana data, Trilium notes, Authelia and Caddy configuration/state.
-- Home Assistant's own backups keep going to Google Drive through the existing mechanism at first;
-  unifying them in the restic repository is a later, optional step (see `ROADMAP.md`).
+- Home Assistant makes its own backups, to the Synology NAS and Google Drive on prod (decision 34).
 - Target: restore of any single service in minutes; full rebuild = bootstrap + apply + restore.
 - A restore test is scheduled periodically; backup failures and missed runs raise a Telegram alert.
 
@@ -151,7 +150,5 @@ a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
 
 ## Open questions
 
-- Exact VM sizing (CPU/RAM/disk) for `test` and `prod`.
-- IP plan and domain names. `test` is set (`192.168.13.100-102`, LAN `192.168.12.0/22`, local domain
-  and public domain `petruz-central.it`); all of `prod` is still `CHANGE_ME`.
-  App hostnames: see `homelab_public_urls` (decision 25).
+- A second backup copy (USB disk or NAS) for everything in restic, to follow a 3-2-1 strategy. Home
+  Assistant's own backups already go to two places (decision 34).

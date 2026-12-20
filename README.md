@@ -10,20 +10,16 @@ Every change is tested on a `test` Proxmox host first, then applied to `prod`.
 
 ## Status
 
-| Phase | What                                                          | State                  |
-|-------|---------------------------------------------------------------|------------------------|
-| 1     | Foundation: tooling, SOPS, inventories, `bootstrap` + `common` | Done                   |
-| 2     | Database VM: PostgreSQL, dumps, restic backups, restore       | Done on `test`         |
-| 3     | Applications VM: Docker, Vaultwarden, Mealie, Grafana, backups | Done on `test`         |
-| 4–6   | Edge (Caddy + Authelia), Home Assistant, prod                 | Planned (`ROADMAP.md`) |
+**In production since 2026-12-19.** Both environments are live: `prod` runs every service below, `test` is
+for trying changes first. Open items and ideas are in [ROADMAP.md](ROADMAP.md).
 
 ## Topology
 
 | VM     | Role                          | Runtime                                        |
 |--------|-------------------------------|------------------------------------------------|
-| `edge` | Reverse proxy + auth          | Docker Compose: Caddy, Authelia (phase 4)      |
-| `db`   | Central PostgreSQL            | Debian package (phase 2)                       |
-| `apps` | Applications                  | Docker Compose: Vaultwarden, Mealie, Grafana (phase 3), Trilium |
+| `edge` | Reverse proxy + auth          | Docker Compose: Caddy, Authelia                |
+| `db`   | Central PostgreSQL            | Debian package                                 |
+| `apps` | Applications                  | Docker Compose: Vaultwarden, Mealie, Grafana, Trilium |
 | `haos` | Home Assistant                | Appliance, not managed by Ansible              |
 
 Traffic flows Cloudflare → `edge` → `apps` / `haos`. Every application uses its own database and role on
@@ -122,7 +118,6 @@ Create the VMs on Proxmox by hand: Debian 13 with static IPs. Then fill in the i
 - `inventories/<env>/group_vars/db/main.yml`: the database list (see below).
 
 Do not guess values: unknown ones stay `CHANGE_ME`, and the roles refuse to run with placeholders.
-`prod` still uses placeholders.
 
 ### 4. Bootstrap and configure the VMs
 
@@ -201,6 +196,24 @@ Public URLs come from `homelab_public_urls` in `inventories/<env>/group_vars/all
 - **Direct access** (bypassing `edge`, e.g. while debugging): use an SSH tunnel,
   `ssh -L 8080:localhost:8080 <admin>@<apps host>`, then open `http://localhost:8080`.
 - **Manage a stack**: `cd /opt/<app> && sudo docker compose ps|logs|restart`.
+
+### Add an application
+
+`roles/trilium` (SQLite) and `roles/mealie` (PostgreSQL) are the examples to copy.
+
+1. Role `roles/<app>`: pinned image, healthcheck, data in `/srv/<app>`, a free port on `apps`. Add it to
+   `playbooks/site.yml` with its tag.
+2. `inventories/<env>/group_vars/all/main.yml`: its URL in `homelab_public_urls`. An unused name under the
+   domain already resolves through Cloudflare.
+3. `roles/caddy/defaults/main.yml`: a site, with `forward_auth: all` unless the app has clients that
+   cannot log in to Authelia. `roles/authelia/defaults/main.yml`: the access rule and, for single sign-on,
+   the OIDC client.
+4. Database: an entry in `postgres_databases` (`group_vars/db`). With SQLite, use `backup_sqlite_databases`
+   and exclude the live files (`group_vars/apps`).
+5. `group_vars/apps`: add `/srv/<app>` to `backup_paths`.
+6. New secrets: add them to `scripts/secrets-init.py`, run `make secrets-init ENV=<env>`, document them in
+   `SECRETS.md`.
+7. Update the app table above, `BACKUP.md` and a decision in `ARCHITECTURE.md`. Then test a restore.
 
 ## Edge VM (`edge`)
 

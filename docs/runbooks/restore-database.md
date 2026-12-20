@@ -9,7 +9,7 @@ see `restore-tests.md`.
 ## 1. Stop the application that uses the database
 
 ```bash
-ssh <admin>@<apps host> 'cd /opt/mealie && sudo docker compose stop'   # from phase 3 on
+ssh <admin>@<apps host> 'cd /opt/mealie && sudo docker compose stop'
 ```
 
 ## 2. Pick the source

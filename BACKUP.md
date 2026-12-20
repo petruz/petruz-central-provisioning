@@ -32,7 +32,7 @@ Backups are encrypted client-side before leaving the LAN; Google Drive only sees
 | `haos` | Home Assistant configuration, add-ons and folders (not the recorder history, which is on `db`) | HA's built-in automatic backups at 04:45, encrypted, kept 7, Synology NAS + Google Drive (`test`: local + Google Drive); pinged to healthchecks.io by an HA automation (`docs/runbooks/home-assistant.md` section 5) |
 
 Not backed up: Docker images, anything reproducible from git, the OS itself.
-VM-level backups (Proxmox vzdump) are optional and not part of phase 1.
+VM-level backups (Proxmox vzdump) are not used (optional, see `ROADMAP.md` phase 7).
 
 ### Notes
 
