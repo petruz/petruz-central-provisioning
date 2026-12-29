@@ -44,6 +44,9 @@ caddy_sites:
   - url: "{{ homelab_public_urls.trilium }}"
     upstream: "{{ caddy_apps_host }}:8081"
     forward_auth: all
+# Sites served by hosts outside this repo (set per environment in group_vars/edge): same keys
+# as caddy_sites. Caddy only proxies them; their backups and updates are not managed here.
+caddy_extra_sites: []
 # Home Assistant (HAOS host of the inventory), published when the environment sets
 # homelab_public_urls.homeassistant. No Authelia: the HA apps need HA's own login.
 # HA must trust edge as a proxy (docs/runbooks/home-assistant.md, section 6).

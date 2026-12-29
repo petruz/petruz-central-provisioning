@@ -47,3 +47,5 @@ homelab_public_urls:
   grafana: "https://grafana.{{ homelab_domain }}"
   trilium: "https://trilium.{{ homelab_domain }}"
   homeassistant: "https://ha.{{ homelab_domain }}"
+  # Not managed by this repo: proxied by Caddy only (caddy_extra_sites in group_vars/edge).
+  salento: "https://salento.{{ homelab_domain }}"
