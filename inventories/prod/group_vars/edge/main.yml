@@ -25,6 +25,12 @@ cloudflare_ip_ranges:
   - 2a06:98c0::/29
   - 2c0f:f248::/32
 
+# --- caddy ---
+# "Salento Lidi" web server on the LAN (nginx, HTTP), not managed by this repo. Public, no Authelia.
+caddy_extra_sites:
+  - url: "{{ homelab_public_urls.salento }}"
+    upstream: 192.168.12.88:80
+
 # --- common ---
 # Caddy's published port 443: Cloudflare (proxied traffic) and the LAN (direct tests).
 common_published_ports_allowed_cidrs: "{{ ['192.168.12.0/22'] + cloudflare_ip_ranges }}"

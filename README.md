@@ -222,7 +222,9 @@ Two Compose stacks on a shared Docker network `edge`:
 
 - **Caddy** (`/opt/caddy`) publishes only port 443. It serves the Cloudflare Origin CA certificate
   (`caddy_origin_cert`, `caddy_origin_key`) and proxies every `homelab_public_urls` entry to its app on
-  `apps`. The firewall accepts 443 from Cloudflare's IP ranges and the LAN only.
+  `apps` (Home Assistant: to HAOS). `caddy_extra_sites` (per environment, `group_vars/edge`) proxies
+  sites of LAN hosts outside this repo, without Authelia: on prod `salento.<domain>` to `192.168.12.88:80`.
+  The firewall accepts 443 from Cloudflare's IP ranges and the LAN only.
 - **Authelia** (`/opt/authelia`) has no published port. Caddy asks it (`forward_auth`) before Mealie,
   Grafana, Trilium and Vaultwarden's `/admin`; those need password + 2FA (Mealie: password only for the
   group `mealie`), or a passkey alone (Face ID, QR code on a computer). Each app is open only to its groups (`authelia_app_access`). The rest of Vaultwarden stays open for
