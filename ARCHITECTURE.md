@@ -99,6 +99,8 @@ Secrets live in `*.sops.yml` files next to the variables that use them.
 
 `test` is the default for every command. `prod` requires an explicit `ENV=prod`,
 a preceding `--check --diff` run, and human confirmation (see `CLAUDE.md`).
+Since 2026-12-29 the `test` VMs are shut down: changes go to `prod` directly, with the same
+confirmation; the `test` inventory is kept so the environment can be rebuilt.
 
 ## Backup & restore (summary, details in `BACKUP.md`)
 
