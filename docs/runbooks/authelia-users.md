@@ -2,8 +2,8 @@
 
 Users live in SOPS (`authelia_users` in `inventories/<env>/group_vars/all/secrets.sops.yml`) and are
 rendered to `/opt/authelia/config/users.yml` on `edge`. Password reset in the portal is disabled:
-every change goes through SOPS and `make apply`. Examples use `test`; for prod replace the host, the
-file path and `ENV`, and follow the prod rules in `CLAUDE.md`.
+every change goes through SOPS and `make apply`. Examples use `test`; for prod replace the host (`prod-edge` `192.168.13.200`,
+`prod-db` `192.168.13.201`, SSH user `petruz`), the file path and `ENV`, and follow the prod rules in `CLAUDE.md`.
 
 ## Who can open what
 
@@ -13,10 +13,10 @@ file path and `ENV`, and follow the prod rules in `CLAUDE.md`.
 | Grafana | Authelia | groups `grafana`, `admins` (password + 2FA) |
 | Trilium | Authelia | `admins` (password + 2FA): the app has a single user, so access means sharing its notes |
 | Vaultwarden `/admin` | Authelia | `admins` (password + 2FA), then the admin token |
-
-A registered passkey replaces "password + 2FA" everywhere ("Register a passkey" below).
 | Vaultwarden vault | Vaultwarden | invited accounts, each with its own master password |
 | Home Assistant | Home Assistant | its own users |
+
+A registered passkey replaces "password" and "password + 2FA" in Authelia ("Register a passkey" below).
 
 The Authelia rules are `authelia_app_access` in `roles/authelia/defaults/main.yml`; a person's groups are in
 SOPS. A user without groups can log in to the portal but opens nothing. `admins` also makes the user an
@@ -91,21 +91,40 @@ Not needed for users who only have the group `mealie`.
 
 A passkey that checks Face ID / Touch ID / PIN counts as both factors: no password and no TOTP code.
 On iPhone and Mac it is saved in iCloud Keychain and synced to the user's other Apple devices.
+Tested on prod with an iPhone on 2026-12-29.
 
-1. Log in to the portal (`homelab_public_urls.authelia`) with password (and 2FA if enrolled), on the
-   iPhone itself or on a computer.
+1. On the iPhone, log in to the portal (`homelab_public_urls.authelia`, e.g. `https://auth.petruz-central.it`)
+   with password (and 2FA if enrolled).
 2. Open Settings (user menu, top right) > Two-Factor Authentication and add a WebAuthn credential
-   (passkey), named e.g. `iphone`. Authelia asks
-   for a one-time code, which the filesystem notifier writes on `edge` (prod: `192.168.13.200`):
+   (passkey), named e.g. `iphone`. Authelia asks for a one-time code, which the filesystem notifier
+   writes on `edge`:
 
    ```bash
    ssh test@192.168.13.100 sudo tail -n 20 /srv/authelia/notification.txt
    ```
 
-3. Enter the code and confirm with Face ID. On a computer the browser shows a QR code: scan it with
-   the iPhone camera (Bluetooth on, phone close to the computer) and confirm on the phone.
-4. Log out, then log in with "Sign in with a passkey". On a computer choose the phone / "other device"
-   option and scan the QR code.
+   Check that the `Date:` line and the user name in the notification match the request.
+3. Enter the code and confirm with Face ID.
+4. Mark the passkey as usable for passkey login. Authelia 4.39 learns this from the browser's `credProps`
+   extension; iPhone browsers do not send it, so the passkey is saved with `discoverable = false` and
+   passkey login fails with `Unable to find the credential for the returned credential ID` in the
+   Authelia log. iCloud passkeys are always discoverable. On `db`, list the user's credentials:
+
+   ```bash
+   ssh test@192.168.13.101
+   cd / && sudo -u postgres psql -d authelia -c "SELECT id, username, description, kid, discoverable, backup_eligible, created_at FROM webauthn_credentials WHERE username = '<username>';"
+   ```
+
+   Pick the new row (`created_at` matches the registration, `backup_eligible` is `t`) and update only that one:
+
+   ```bash
+   sudo -u postgres psql -d authelia -c "UPDATE webauthn_credentials SET discoverable = true WHERE id = <id> AND username = '<username>';"
+   ```
+
+   Expect `UPDATE 1`. No restart is needed. Skip this step if `discoverable` is already `t`.
+5. Log out, then log in with "Sign in with a passkey" and Face ID. On a computer choose the phone /
+   "other device" option, scan the QR code with the iPhone (Bluetooth on, phone close to the computer)
+   and confirm on the phone.
 
 Password and TOTP still work as a fallback. A lost iPhone restores the passkey from iCloud; to revoke it,
 delete it in the portal or with the WebAuthn commands in "Reset a user's 2FA".
