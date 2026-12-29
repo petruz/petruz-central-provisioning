@@ -16,10 +16,16 @@ You have broad autonomy: edit files, run linters, run Ansible, run `make` target
 The following rules are non-negotiable and exist to protect production and the secrets.
 
 ### Environments
-- `test` is the default environment. Always start there.
+- Since 2026-12-29 the `test` VMs are shut down and changes go directly to `prod`. The `test`
+  inventory stays in the repo (and stays the Makefile default) so `test` can be rebuilt later. Before
+  starting the `test` VMs again, give them their own healthchecks.io ping URLs: `healthchecks_urls` in
+  the test secrets still holds the prod ones.
 - Never run anything against `prod` unless the human explicitly asked for it in the current conversation.
 - Before any `prod` apply: run `make check ENV=prod` (`--check --diff`), show a summary of the diff,
   and **wait for explicit confirmation**.
+- Keep `prod` changes small: limit them with `TAGS=` / `LIMIT=`, and where the service allows it
+  validate a new configuration on the host before applying (e.g. `authelia validate-config` on a
+  temporary copy). With no `test`, this is the only rehearsal.
 - Never run destructive operations on `prod` (VM/volume deletion, `DROP DATABASE`, `restic forget --prune`,
   `docker volume rm`, firewall changes that may lock out SSH) without explicit confirmation.
 
@@ -89,12 +95,13 @@ Keep this list in sync with the Makefile.
 
 ### Documentation
 - When you change behavior, update `ARCHITECTURE.md`, `BACKUP.md` or `docs/runbooks/` in the same commit.
-- Runbooks must be copy-pasteable and tested on `test`.
+- Runbooks must be copy-pasteable and tested (on `prod` while `test` is off, with the date of the run).
 
 ## Definition of done
 
 1. `make lint` passes.
-2. `make check ENV=test` and `make apply ENV=test` succeed; a second `apply` shows no changes.
+2. `make check ENV=prod` reviewed, `make apply ENV=prod` succeeds after confirmation; a second `apply`
+   shows no changes (on `test` instead, if it is running again).
 3. Docs updated. No plaintext secret in the diff (`gitleaks` clean).
 4. For prod changes: diff reviewed and confirmed by the human.
 
