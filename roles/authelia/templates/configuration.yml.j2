@@ -13,6 +13,11 @@ totp:
 
 webauthn:
   display_name: {{ authelia_webauthn_display_name | to_json }}
+  enable_passkey_login: {{ authelia_webauthn_passkey_login | bool | to_json }}
+  experimental_enable_passkey_uv_two_factors: {{ authelia_webauthn_passkey_two_factors | bool | to_json }}
+  selection_criteria:
+    discoverability: {{ 'required' if authelia_webauthn_passkey_login | bool else 'preferred' }}
+    user_verification: {{ 'required' if authelia_webauthn_passkey_two_factors | bool else 'preferred' }}
 
 identity_validation:
   reset_password:

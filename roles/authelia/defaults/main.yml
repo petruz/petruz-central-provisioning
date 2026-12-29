@@ -19,6 +19,13 @@ authelia_session_remember_me: 1M
 # Name shown in authenticator apps and security key prompts.
 authelia_totp_issuer: "{{ homelab_domain }}"
 authelia_webauthn_display_name: Homelab
+# Passkey login ("Sign in with a passkey"; on a computer the browser shows a QR code
+# for the phone). With the experimental flag a passkey that checked Face ID / Touch ID /
+# PIN counts as two factors, so no password is typed. Authelia will replace that flag
+# with custom policies and then refuse to start while it is set: on upgrade, check the
+# release notes and set it to false if needed (passkey + password still works).
+authelia_webauthn_passkey_login: true
+authelia_webauthn_passkey_two_factors: true
 
 # Who may open each app, by Authelia group (groups are set per user in authelia_users).
 # First match wins, anybody else is denied. The key is the app's name in

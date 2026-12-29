@@ -13,6 +13,8 @@ file path and `ENV`, and follow the prod rules in `CLAUDE.md`.
 | Grafana | Authelia | groups `grafana`, `admins` (password + 2FA) |
 | Trilium | Authelia | `admins` (password + 2FA): the app has a single user, so access means sharing its notes |
 | Vaultwarden `/admin` | Authelia | `admins` (password + 2FA), then the admin token |
+
+A registered passkey replaces "password + 2FA" everywhere ("Register a passkey" below).
 | Vaultwarden vault | Vaultwarden | invited accounts, each with its own master password |
 | Home Assistant | Home Assistant | its own users |
 
@@ -84,6 +86,29 @@ Not needed for users who only have the group `mealie`.
    ```
 
 3. Enter the code, finish the registration, then open a protected app to confirm the redirect back.
+
+## Register a passkey (login without password)
+
+A passkey that checks Face ID / Touch ID / PIN counts as both factors: no password and no TOTP code.
+On iPhone and Mac it is saved in iCloud Keychain and synced to the user's other Apple devices.
+
+1. Log in to the portal (`homelab_public_urls.authelia`) with password (and 2FA if enrolled), on the
+   iPhone itself or on a computer.
+2. Open Settings (user menu, top right) > Two-Factor Authentication and add a WebAuthn credential
+   (passkey), named e.g. `iphone`. Authelia asks
+   for a one-time code, which the filesystem notifier writes on `edge` (prod: `192.168.13.200`):
+
+   ```bash
+   ssh test@192.168.13.100 sudo tail -n 20 /srv/authelia/notification.txt
+   ```
+
+3. Enter the code and confirm with Face ID. On a computer the browser shows a QR code: scan it with
+   the iPhone camera (Bluetooth on, phone close to the computer) and confirm on the phone.
+4. Log out, then log in with "Sign in with a passkey". On a computer choose the phone / "other device"
+   option and scan the QR code.
+
+Password and TOTP still work as a fallback. A lost iPhone restores the passkey from iCloud; to revoke it,
+delete it in the portal or with the WebAuthn commands in "Reset a user's 2FA".
 
 ## Reset a user's 2FA (lost phone or key)
 
